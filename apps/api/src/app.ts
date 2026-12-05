@@ -1,0 +1,26 @@
+import { randomUUID } from 'node:crypto';
+import { API_V1_PATH } from '@videokart/contracts';
+import express, { type ErrorRequestHandler } from 'express';
+import { createStatusRouter, type CheckDatabase } from './status-router.ts';
+
+const handleError: ErrorRequestHandler = (_error, _request, response, next) => {
+  if (response.headersSent) {
+    next(_error);
+    return;
+  }
+
+  const requestId = randomUUID();
+  console.error(`Unexpected API error (request ${requestId}).`);
+  response.status(500).json({ code: 'INTERNAL_ERROR', requestId });
+};
+
+export function createApp(checkDatabase?: CheckDatabase) {
+  const app = express();
+  app.disable('x-powered-by');
+  app.use(API_V1_PATH, createStatusRouter(checkDatabase));
+  app.use((_request, response) => {
+    response.status(404).json({ code: 'NOT_FOUND', requestId: randomUUID() });
+  });
+  app.use(handleError);
+  return app;
+}

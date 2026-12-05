@@ -1,0 +1,7 @@
+/** Target format for future browser preview and export. */
+export const VIDEO_OUTPUT = {
+  width: 720,
+  height: 1280,
+  durationMs: 9_000,
+  framesPerSecond: 30,
+} as const;
