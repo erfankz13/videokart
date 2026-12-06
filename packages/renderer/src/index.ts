@@ -9,3 +9,5 @@ export const VIDEO_OUTPUT = {
 export * from './framing.js';
 export * from './timeline.js';
 export * from './composition.js';
+
+export * from './export.js';

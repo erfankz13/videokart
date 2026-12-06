@@ -428,3 +428,15 @@
 .motion-change span {
   color: var(--accent);
 }
+
+.export-video {
+  width: 100%;
+  margin-top: 14px;
+}
+.export-video:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+.preview-panel > .errors {
+  margin-top: 10px;
+}

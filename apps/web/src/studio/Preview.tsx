@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { VIDEO_OUTPUT } from '@videokart/renderer';
+import { renderVideo, VIDEO_OUTPUT } from '@videokart/renderer';
 import { Pause, Play, RotateCcw } from 'lucide-react';
 import { AnimatedScene } from './AnimatedScene';
 import { Maximize2, Aperture, Ratio, ScanLine } from 'lucide-react';
@@ -16,6 +16,9 @@ export function Preview({
   const [expanded, setExpanded] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
+  const [exporting, setExporting] = useState(false);
+  const [exportProgress, setExportProgress] = useState(0);
+  const [exportError, setExportError] = useState('');
   const clock = useRef({ started: 0, at: 0 });
   useEffect(() => {
     if (!playing) return;
@@ -46,6 +49,44 @@ export function Preview({
       Math.round((index * VIDEO_OUTPUT.durationMs) / product.photos.length),
     );
   }, [photo?.id]);
+  async function exportVideo() {
+    if (!product.photos.length || exporting) return;
+    setExporting(true);
+    setExportError('');
+    setExportProgress(0);
+    try {
+      const urls = product.photos.map((photo) => URL.createObjectURL(photo.blob));
+      try {
+        const images = await Promise.all(
+          urls.map(async (url) => {
+            const image = new Image();
+            image.src = url;
+            await image.decode();
+            return image;
+          }),
+        );
+        const result = await renderVideo({
+          images,
+          photos: product.photos,
+          composition: product,
+          onProgress: setExportProgress,
+        });
+        const url = URL.createObjectURL(result.blob);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = 'videokart-product.' + result.extension;
+        anchor.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      } finally {
+        urls.forEach((url) => URL.revokeObjectURL(url));
+      }
+    } catch (error) {
+      setExportError(error instanceof Error ? error.message : 'ساخت ویدیو انجام نشد.');
+    } finally {
+      setExporting(false);
+    }
+  }
+
   return (
     <section className="panel preview-panel" aria-label="پیش‌نمایش ویدیو">
       <div className="preview-heading">
@@ -121,6 +162,15 @@ export function Preview({
           720 × 1280
         </span>
       </div>
+      <button
+        type="button"
+        className="primary export-video"
+        onClick={() => void exportVideo()}
+        disabled={!product.photos.length || exporting}
+      >
+        {exporting ? `در حال ساخت ویدیو… ${Math.round(exportProgress * 100)}٪` : 'ساخت و دانلود ویدیو'}
+      </button>
+      {exportError && <p className="errors" role="alert">{exportError}</p>}
       {expanded && (
         <Modal title="پیش‌نمایش ویدیو" onClose={() => setExpanded(false)}>
           <div className="expanded-poster">
