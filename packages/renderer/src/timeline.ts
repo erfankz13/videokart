@@ -5,7 +5,7 @@ import {
 } from './framing.js';
 import { VIDEO_OUTPUT } from './index.js';
 
-export const TRANSITION_MS = 500;
+export const TRANSITION_MS = 350;
 export type MotionVariation = 'drift' | 'rise' | 'settle';
 export interface SceneImage {
   width: number;
@@ -37,10 +37,14 @@ export function sceneAt(
   const slot = VIDEO_OUTPUT.durationMs / images.length;
   const first = Math.min(images.length - 1, Math.floor(time / slot));
   const local = time - first * slot;
-  const progress = ease(clamp(local / slot, 0, 1));
   const current = (index: number, opacity: number): SceneLayer => {
     const image = images[index]!;
     const adjusted = normalizeAdjustment(image.adjustment);
+    // An incoming scene starts at the beginning of its overlap, not at the
+    // nominal slot boundary. Its transform therefore cannot restart mid-fade.
+    const start = index * slot - (index === 0 ? 0 : TRANSITION_MS);
+    const end = (index + 1) * slot;
+    const progress = ease(clamp((time - start) / (end - start), 0, 1));
     const motion = variation === 'rise' ? -1 : variation === 'settle' ? 0 : 1;
     const scale = adjusted.scale * (0.9 + 0.1 * progress);
     const freeX = clamp(adjusted.x + motion * (progress - 0.5) * 0.18, -1, 1);
@@ -68,11 +72,15 @@ export function drawScene(
   variation: MotionVariation = 'drift',
 ) {
   context.clearRect(0, 0, area.width, area.height);
-  for (const layer of sceneAt(adjustments, timeMs, area, variation)) {
+  const layers = sceneAt(adjustments, timeMs, area, variation);
+  for (const [position, layer] of layers.entries()) {
     const image = images[layer.index];
     if (!image?.complete || !image.naturalWidth) continue;
     context.save();
-    context.globalAlpha = layer.opacity;
+    // Draw the outgoing composition opaque, then blend the complete incoming
+    // composition over it. Two partial-alpha layers over a clear canvas would
+    // expose transparency and cause a visible brightness jump at the boundary.
+    context.globalAlpha = position === 0 ? 1 : layer.opacity;
     context.filter = 'blur(24px) brightness(0.55)';
     context.drawImage(image, -25, -25, area.width + 50, area.height + 50);
     context.filter = 'none';
