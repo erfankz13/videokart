@@ -65,15 +65,20 @@ export async function renderVideo({
   try {
     await document.fonts.ready;
     recorder.start();
+    const startedAt = performance.now();
+    const frameDuration = 1000 / VIDEO_OUTPUT.framesPerSecond;
     const frameCount =
       (VIDEO_OUTPUT.durationMs / 1000) * VIDEO_OUTPUT.framesPerSecond;
     for (let frame = 0; frame < frameCount; frame += 1) {
-      const time = (frame / VIDEO_OUTPUT.framesPerSecond) * 1000;
+      const time = frame * frameDuration;
       drawComposition(context, images, photos, time, canvas, composition);
       track.requestFrame();
       onProgress?.((frame + 1) / frameCount);
       await new Promise<void>((resolve) =>
-        setTimeout(resolve, 1000 / VIDEO_OUTPUT.framesPerSecond),
+        setTimeout(
+          resolve,
+          Math.max(0, startedAt + time + frameDuration - performance.now()),
+        ),
       );
     }
     recorder.stop();
