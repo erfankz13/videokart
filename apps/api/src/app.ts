@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { join } from 'node:path';
 import { API_V1_PATH } from '@videokart/contracts';
 import type { Pool } from 'pg';
 import { createAuthRouter } from './auth-router.ts';
@@ -21,6 +22,7 @@ export function createApp(
   checkDatabase?: CheckDatabase,
   pool?: Pool,
   development = false,
+  webRoot?: string,
 ) {
   const app = express();
   app.disable('x-powered-by');
@@ -29,6 +31,20 @@ export function createApp(
     app.use(express.json({ limit: '8kb' }));
     app.use(API_V1_PATH, createAuthRouter(pool, development));
     app.use(API_V1_PATH, createQuotaRouter(pool, development));
+  }
+  if (webRoot) {
+    app.get(['/', '/studio', '/diagnostics'], (_request, response) => {
+      response.set('Cache-Control', 'no-cache');
+      response.sendFile('index.html', { root: webRoot });
+    });
+    app.use(
+      '/assets',
+      express.static(join(webRoot, 'assets'), {
+        immutable: true,
+        maxAge: '1y',
+      }),
+    );
+    app.use(express.static(webRoot, { index: false, redirect: false }));
   }
   app.use((_request, response) => {
     response.status(404).json({ code: 'NOT_FOUND', requestId: randomUUID() });

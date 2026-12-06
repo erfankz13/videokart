@@ -1,8 +1,15 @@
+import { accessSync, constants } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { createApp } from './app.ts';
 import { readConfig } from './config.ts';
 import { createPool } from './database.ts';
 
 const config = readConfig(process.env);
+const webRoot =
+  process.env['VIDEOKART_SERVE_WEB'] === '1'
+    ? fileURLToPath(new URL('../../web/dist/', import.meta.url))
+    : undefined;
+if (webRoot) accessSync(webRoot + 'index.html', constants.R_OK);
 const pool = config.DATABASE_URL ? createPool(config.DATABASE_URL) : undefined;
 const app = createApp(
   pool ? () => pool.query('SELECT 1') : undefined,
@@ -10,6 +17,7 @@ const app = createApp(
   config.API_HOST === '127.0.0.1' &&
     process.env['VIDEOKART_DEV_OTP'] === '1' &&
     process.env['NODE_ENV'] !== 'production',
+  webRoot,
 );
 const server = app.listen(config.API_PORT, config.API_HOST, () => {
   console.info(
