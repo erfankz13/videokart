@@ -8,7 +8,7 @@ function token(request: { headers: { cookie?: string } }) {
 }
 export function createQuotaRouter(pool: Pool) {
   const router = Router();
-  router.use(async (request, response, next) => {
+  router.use(['/account', '/renders'], async (request, response, next) => {
     const value = token(request);
     if (!value) {
       response.status(401).json({ code: 'AUTH_REQUIRED' });
@@ -38,6 +38,10 @@ export function createQuotaRouter(pool: Pool) {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
+      const entitlement = await client.query<{ id: string; allowance: number; used: number }>(
+        'SELECT id, allowance, used FROM entitlements WHERE user_id = $1 FOR UPDATE',
+        [response.locals.userId],
+      );
       const requestKey = typeof request.body?.requestKey === 'string' ? request.body.requestKey : randomUUID();
       const existing = await client.query<{ id: string; status: string }>(
         'SELECT id, status FROM render_attempts WHERE user_id = $1 AND request_key = $2',
@@ -48,10 +52,6 @@ export function createQuotaRouter(pool: Pool) {
         response.json({ attemptId: existing.rows[0].id, status: existing.rows[0].status });
         return;
       }
-      const entitlement = await client.query<{ id: string; allowance: number; used: number }>(
-        'SELECT id, allowance, used FROM entitlements WHERE user_id = $1 FOR UPDATE',
-        [response.locals.userId],
-      );
       const row = entitlement.rows[0];
       if (!row || row.used >= row.allowance) {
         await client.query('ROLLBACK');
@@ -74,10 +74,19 @@ export function createQuotaRouter(pool: Pool) {
   router.post('/renders/:id/complete', async (request, response, next) => {
     try {
       const result = await pool.query(
-        'UPDATE render_attempts SET status = \'completed\', completed_at = now() WHERE id = $1 AND user_id = $2 AND status = \'reserved\' RETURNING id, status',
+        'UPDATE render_attempts SET status = \'completed\', completed_at = now() WHERE id::text = $1 AND user_id = $2 AND status = \'reserved\' RETURNING id, status',
         [request.params.id, response.locals.userId],
       );
-      response.json(result.rows[0] ?? { id: request.params.id, status: 'completed' });
+      if (result.rows[0]) {
+        response.json(result.rows[0]);
+        return;
+      }
+      const existing = await pool.query(
+        "SELECT id, status FROM render_attempts WHERE id::text = $1 AND user_id = $2 AND status = 'completed'",
+        [request.params.id, response.locals.userId],
+      );
+      if (existing.rows[0]) response.json(existing.rows[0]);
+      else response.status(409).json({ code: 'INVALID_RESERVATION' });
     } catch (error) { next(error); }
   });
   router.post('/renders/:id/release', async (request, response, next) => {
@@ -85,7 +94,7 @@ export function createQuotaRouter(pool: Pool) {
     try {
       await client.query('BEGIN');
       const result = await client.query<{ id: string; user_id: string }>(
-        'UPDATE render_attempts SET status = \'released\', completed_at = now() WHERE id = $1 AND user_id = $2 AND status = \'reserved\' AND expires_at > now() RETURNING id, user_id',
+        'UPDATE render_attempts SET status = \'released\', completed_at = now() WHERE id::text = $1 AND user_id = $2 AND status = \'reserved\' RETURNING id, user_id',
         [request.params.id, response.locals.userId],
       );
       if (!result.rows[0]) {
