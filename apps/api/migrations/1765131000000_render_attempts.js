@@ -1,4 +1,4 @@
-exports.up = (pgm) => {
+export const up = (pgm) => {
   pgm.createTable('render_attempts', {
     id: { type: 'uuid', primaryKey: true },
     user_id: { type: 'uuid', notNull: true, references: 'users', onDelete: 'CASCADE' },
@@ -10,4 +10,4 @@ exports.up = (pgm) => {
   });
   pgm.addConstraint('render_attempts', 'render_attempts_user_request_key', { unique: ['user_id', 'request_key'] });
 };
-exports.down = (pgm) => pgm.dropTable('render_attempts');
+export const down = (pgm) => pgm.dropTable('render_attempts');
