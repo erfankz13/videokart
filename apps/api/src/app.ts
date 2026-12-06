@@ -1,5 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { API_V1_PATH } from '@videokart/contracts';
+import type { Pool } from 'pg';
+import { createAuthRouter } from './auth-router.ts';
+import { createQuotaRouter } from './quota-router.ts';
 import express, { type ErrorRequestHandler } from 'express';
 import { createStatusRouter, type CheckDatabase } from './status-router.ts';
 
@@ -14,10 +17,19 @@ const handleError: ErrorRequestHandler = (_error, _request, response, next) => {
   response.status(500).json({ code: 'INTERNAL_ERROR', requestId });
 };
 
-export function createApp(checkDatabase?: CheckDatabase) {
+export function createApp(
+  checkDatabase?: CheckDatabase,
+  pool?: Pool,
+  development = false,
+) {
   const app = express();
   app.disable('x-powered-by');
   app.use(API_V1_PATH, createStatusRouter(checkDatabase));
+  if (pool) {
+    app.use(express.json({ limit: '8kb' }));
+    app.use(API_V1_PATH, createAuthRouter(pool, development));
+    app.use(API_V1_PATH, createQuotaRouter(pool));
+  }
   app.use((_request, response) => {
     response.status(404).json({ code: 'NOT_FOUND', requestId: randomUUID() });
   });
