@@ -45,10 +45,14 @@ export function sceneAt(
     const start = index * slot - (index === 0 ? 0 : TRANSITION_MS);
     const end = (index + 1) * slot;
     const progress = ease(clamp((time - start) / (end - start), 0, 1));
-    const motion = variation === 'rise' ? -1 : variation === 'settle' ? 0 : 1;
-    const scale = adjusted.scale * (0.9 + 0.1 * progress);
-    const freeX = clamp(adjusted.x + motion * (progress - 0.5) * 0.18, -1, 1);
-    const freeY = clamp(adjusted.y - (progress - 0.5) * 0.12, -1, 1);
+    const zoom =
+      variation === 'drift' ? 0.12 : variation === 'rise' ? 0.07 : 0.03;
+    const scale = adjusted.scale * (1 - zoom + zoom * progress);
+    const dx = variation === 'drift' ? 0.22 : variation === 'settle' ? 0.02 : 0;
+    const dy =
+      variation === 'rise' ? -0.24 : variation === 'drift' ? -0.1 : -0.03;
+    const freeX = clamp(adjusted.x + (progress - 0.5) * dx, -1, 1);
+    const freeY = clamp(adjusted.y + (progress - 0.5) * dy, -1, 1);
     return {
       index,
       opacity,

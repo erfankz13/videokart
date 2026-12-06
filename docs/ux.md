@@ -85,3 +85,17 @@ saved per-photo scale and position while keeping the complete foreground in
 bounds. Playback controls support pause, replay and millisecond seeking. Choosing
 a photo in the editor seeks to its scene for framing inspection. Template
 selection and video export remain future work.
+
+## Increment 4 templates
+
+Tech, Industrial and Minimal are selectable in the studio. Each has its own
+Canvas layout, surface palette, specification cards, price and promotion
+placement, and default motion character. A controlled accent preset and an
+explicit motion-style change are stored with the local draft. Legacy drafts
+without these fields resolve to Tech and violet without changing their photos,
+framing or product fields. The renderer draws the complete portrait, including
+product text and a VideoKart.ir free-plan watermark placeholder, from the same
+media time used for seeking. No entitlement policy or export is enforced yet.
+When text exceeds the preview's readable specification capacity, the studio
+asks the seller to shorten or select specifications and the preview shows the
+number not yet displayed.

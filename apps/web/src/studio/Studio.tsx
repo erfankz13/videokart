@@ -1,4 +1,5 @@
 import { FramingControls } from './FramingControls';
+import { TemplateControls } from './TemplateControls';
 import { useState } from 'react';
 import {
   ArrowLeft,
@@ -94,8 +95,8 @@ export default function Studio() {
             <li aria-current="step">
               <b>۱</b>محصول
             </li>
-            <li aria-label="قالب، در مرحلهٔ بعد">
-              <b>۲</b>قالب <LockKeyhole />
+            <li aria-label="قالب، در دسترس">
+              <b>۲</b>قالب
             </li>
             <li aria-label="خروجی، در مرحلهٔ بعد">
               <b>۳</b>خروجی <LockKeyhole />
@@ -245,6 +246,7 @@ export default function Studio() {
                 onSelect={setSelectedPhoto}
                 onChange={(photos) => change({ photos })}
               />
+              <TemplateControls product={product} change={change} />
             </fieldset>
           </div>
         </div>

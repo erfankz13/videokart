@@ -1,17 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { VIDEO_OUTPUT, type MotionVariation } from '@videokart/renderer';
+import { VIDEO_OUTPUT } from '@videokart/renderer';
 import { Pause, Play, RotateCcw } from 'lucide-react';
 import { AnimatedScene } from './AnimatedScene';
-import {
-  Maximize2,
-  Aperture,
-  Image as ImageIcon,
-  Ratio,
-  ScanLine,
-} from 'lucide-react';
-import { LocalImage } from './LocalImage';
-import { displayPrice, type Product, type ProductPhoto } from './product';
-import { Mark, Modal } from '../Shell';
+import { Maximize2, Aperture, Ratio, ScanLine } from 'lucide-react';
+import { type Product, type ProductPhoto } from './product';
+import { Modal } from '../Shell';
 
 export function Preview({
   product,
@@ -23,7 +16,6 @@ export function Preview({
   const [expanded, setExpanded] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
-  const [variation, setVariation] = useState<MotionVariation>('drift');
   const clock = useRef({ started: 0, at: 0 });
   useEffect(() => {
     if (!playing) return;
@@ -78,12 +70,7 @@ export function Preview({
         >
           <Maximize2 size={16} />
         </button>
-        <Poster
-          product={product}
-          photo={photo}
-          time={time}
-          variation={variation}
-        />
+        <Poster product={product} time={time} />
       </div>
       <div className="playback-controls">
         <button
@@ -124,20 +111,6 @@ export function Preview({
         />
         <span dir="ltr">{(time / 1000).toFixed(1)} / 9.0</span>
       </div>
-      <label className="motion-variation">
-        حالت حرکت{' '}
-        <select
-          value={variation}
-          onChange={(event) => {
-            setVariation(event.target.value as MotionVariation);
-            setPlaying(false);
-          }}
-        >
-          <option value="drift">حرکت آرام</option>
-          <option value="rise">حرکت رو به بالا</option>
-          <option value="settle">نزدیک‌شدن آرام</option>
-        </select>
-      </label>
       <div className="preview-meta">
         <span>
           <Ratio size={17} />
@@ -151,12 +124,7 @@ export function Preview({
       {expanded && (
         <Modal title="پیش‌نمایش ویدیو" onClose={() => setExpanded(false)}>
           <div className="expanded-poster">
-            <Poster
-              product={product}
-              photo={photo}
-              time={time}
-              variation={variation}
-            />
+            <Poster product={product} time={time} />
           </div>
         </Modal>
       )}
@@ -164,75 +132,10 @@ export function Preview({
   );
 }
 
-function Poster({
-  product,
-  photo,
-  time = 0,
-  variation = 'drift',
-}: {
-  product: Product;
-  photo?: ProductPhoto | undefined;
-  time?: number;
-  variation?: MotionVariation;
-}) {
-  const cover = photo ?? product.photos[0];
-  const price = displayPrice(product);
+function Poster({ product, time = 0 }: { product: Product; time?: number }) {
   return (
-    <div className={'poster' + (cover ? ' populated' : '')}>
-      {cover && (
-        <LocalImage
-          key={cover.id}
-          className="backdrop"
-          photo={cover}
-          decorative
-        />
-      )}
-      <div className="poster-content">
-        <div className="poster-top">
-          {product.promotion.trim() && (
-            <span className="promotion">
-              <bdi>{product.promotion}</bdi>
-            </span>
-          )}
-          {product.name.trim() && (
-            <h3>
-              <bdi>{product.name}</bdi>
-            </h3>
-          )}
-          {product.specs.length > 0 && (
-            <div className="poster-specs">
-              {product.specs.map((s, i) => (
-                <bdi key={i}>{s}</bdi>
-              ))}
-            </div>
-          )}
-        </div>
-        <div className="poster-image">
-          {cover ? (
-            <AnimatedScene
-              photos={product.photos}
-              time={time}
-              variation={variation}
-            />
-          ) : (
-            <div className="empty-image">
-              <ImageIcon />
-              <span>تصویر محصول شما</span>
-            </div>
-          )}
-        </div>
-        <div className="poster-bottom">
-          {price && (
-            <strong>
-              <bdi>{price}</bdi>
-            </strong>
-          )}
-          <span className="poster-brand" dir="ltr">
-            <Mark />
-            VideoKart
-          </span>
-        </div>
-      </div>
+    <div className="poster">
+      <AnimatedScene product={product} time={time} />
     </div>
   );
 }

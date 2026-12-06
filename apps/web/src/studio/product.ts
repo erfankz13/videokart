@@ -1,4 +1,9 @@
-import type { ImageAdjustment } from '@videokart/renderer';
+import type {
+  AccentId,
+  ImageAdjustment,
+  MotionVariation,
+  TemplateId,
+} from '@videokart/renderer';
 export interface ProductPhoto {
   adjustment?: ImageAdjustment;
   id: string;
@@ -16,6 +21,9 @@ export interface Product {
   priceText: string;
   specs: string[];
   specInput: string;
+  template?: TemplateId;
+  accent?: AccentId;
+  motionStyle?: MotionVariation;
 }
 export function emptyProduct(): Product {
   return {
@@ -27,6 +35,8 @@ export function emptyProduct(): Product {
     priceText: '',
     specs: [],
     specInput: '',
+    template: 'tech',
+    accent: 'violet',
   };
 }
 export const MAX_PHOTOS = 5;

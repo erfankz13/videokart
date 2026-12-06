@@ -1,18 +1,26 @@
 import { useEffect, useRef } from 'react';
-import { drawScene, type MotionVariation } from '@videokart/renderer';
-import type { ProductPhoto } from './product';
+import { drawComposition } from '@videokart/renderer';
+import type { Product } from './product';
 
 export function AnimatedScene({
-  photos,
+  product,
   time,
-  variation,
 }: {
-  photos: ProductPhoto[];
+  product: Product;
   time: number;
-  variation: MotionVariation;
 }) {
+  const photos = product.photos;
   const canvas = useRef<HTMLCanvasElement>(null);
   const decoded = useRef<HTMLImageElement[]>([]);
+  useEffect(() => {
+    let active = true;
+    void document.fonts.ready.then(() => {
+      if (active) canvas.current?.dispatchEvent(new Event('scene-ready'));
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
   useEffect(() => {
     let active = true;
     const urls = photos.map((photo) => URL.createObjectURL(photo.blob));
@@ -41,33 +49,33 @@ export function AnimatedScene({
   useEffect(() => {
     const element = canvas.current;
     const context = element?.getContext('2d');
-    if (!element || !context || !decoded.current.length) return;
-    drawScene(
+    if (!element || !context) return;
+    drawComposition(
       context,
       decoded.current,
       photos,
       time,
       { width: element.width, height: element.height },
-      variation,
+      product,
     );
-  }, [photos, time, variation]);
+  }, [photos, time, product]);
   useEffect(() => {
     const element = canvas.current;
     const render = () => {
       const context = element?.getContext('2d');
       if (element && context)
-        drawScene(
+        drawComposition(
           context,
           decoded.current,
           photos,
           time,
           { width: element.width, height: element.height },
-          variation,
+          product,
         );
     };
     element?.addEventListener('scene-ready', render);
     return () => element?.removeEventListener('scene-ready', render);
-  }, [photos, time, variation]);
+  }, [photos, time, product]);
   return (
     <canvas
       className="animated-scene"
