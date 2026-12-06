@@ -4,7 +4,7 @@ import { createPool } from './database.ts';
 
 const config = readConfig(process.env);
 const pool = config.DATABASE_URL ? createPool(config.DATABASE_URL) : undefined;
-const app = createApp(pool ? () => pool.query('SELECT 1') : undefined);
+const app = createApp(pool ? () => pool.query('SELECT 1') : undefined, pool, config.API_HOST === '127.0.0.1');
 const server = app.listen(config.API_PORT, config.API_HOST, () => {
   console.info(
     `VideoKart API listening on http://${config.API_HOST}:${config.API_PORT}`,
