@@ -1,4 +1,9 @@
-import { drawComposition, VIDEO_OUTPUT, type CompositionInput, type SceneImage } from './index.js';
+import {
+  drawComposition,
+  VIDEO_OUTPUT,
+  type CompositionInput,
+  type SceneImage,
+} from './index.js';
 
 export interface RenderVideoInput {
   images: readonly HTMLImageElement[];
@@ -16,7 +21,10 @@ function preferredMime() {
     { mime: 'video/webm', extension: 'webm' },
   ];
   for (const option of options) {
-    if (typeof MediaRecorder === 'undefined' || MediaRecorder.isTypeSupported(option.mime))
+    if (
+      typeof MediaRecorder === 'undefined' ||
+      MediaRecorder.isTypeSupported(option.mime)
+    )
       return option;
   }
   throw new Error('این مرورگر ساخت فایل ویدیو را پشتیبانی نمی‌کند.');
@@ -36,7 +44,8 @@ export async function renderVideo({
   const context = canvas.getContext('2d');
   if (!context) throw new Error('بستر رسم ویدیو آماده نشد.');
   const trackStream = canvas.captureStream(0);
-  const track = trackStream.getVideoTracks()[0] as CanvasCaptureMediaStreamTrack;
+  const track =
+    trackStream.getVideoTracks()[0] as CanvasCaptureMediaStreamTrack;
   const option = preferredMime();
   const recorder = new MediaRecorder(trackStream, {
     mimeType: option.mime,
@@ -47,20 +56,32 @@ export async function renderVideo({
     recorder.ondataavailable = (event) => {
       if (event.data.size) chunks.push(event.data);
     };
-    recorder.onerror = () => reject(new Error('ساخت فایل ویدیو با خطا متوقف شد.'));
-    recorder.onstop = () => resolve(new Blob(chunks, { type: recorder.mimeType || option.mime }));
+    recorder.onerror = () =>
+      reject(new Error('ساخت فایل ویدیو با خطا متوقف شد.'));
+    recorder.onstop = () =>
+      resolve(new Blob(chunks, { type: recorder.mimeType || option.mime }));
   });
-  recorder.start();
-  const frameCount = VIDEO_OUTPUT.durationMs / 1000 * VIDEO_OUTPUT.framesPerSecond;
-  for (let frame = 0; frame < frameCount; frame += 1) {
-    const time = (frame / VIDEO_OUTPUT.framesPerSecond) * 1000;
-    drawComposition(context, images, photos, time, canvas, composition);
-    track.requestFrame();
-    onProgress?.((frame + 1) / frameCount);
-    await new Promise<void>((resolve) => setTimeout(resolve, 1000 / VIDEO_OUTPUT.framesPerSecond));
+  void result.catch(() => undefined);
+  try {
+    await document.fonts.ready;
+    recorder.start();
+    const frameCount =
+      (VIDEO_OUTPUT.durationMs / 1000) * VIDEO_OUTPUT.framesPerSecond;
+    for (let frame = 0; frame < frameCount; frame += 1) {
+      const time = (frame / VIDEO_OUTPUT.framesPerSecond) * 1000;
+      drawComposition(context, images, photos, time, canvas, composition);
+      track.requestFrame();
+      onProgress?.((frame + 1) / frameCount);
+      await new Promise<void>((resolve) =>
+        setTimeout(resolve, 1000 / VIDEO_OUTPUT.framesPerSecond),
+      );
+    }
+    recorder.stop();
+    const blob = await result;
+    if (!blob.size) throw new Error('فایل ویدیو خالی است.');
+    return { blob, extension: option.extension };
+  } finally {
+    if (recorder.state !== 'inactive') recorder.stop();
+    trackStream.getTracks().forEach((item) => item.stop());
   }
-  recorder.stop();
-  track.stop();
-  trackStream.getTracks().forEach((item) => item.stop());
-  return { blob: await result, extension: option.extension };
 }

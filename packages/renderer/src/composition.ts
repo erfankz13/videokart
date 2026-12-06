@@ -25,6 +25,7 @@ export interface CompositionInput {
   priceText: string;
   promotion: string;
   specs: readonly string[];
+  shopHandle?: string;
   watermark?: 'free-placeholder' | 'none';
 }
 export interface ResolvedComposition {
@@ -264,10 +265,12 @@ export function drawComposition(
     );
     label(ctx, spec, x + 140, y + 11, 130, 11, ink);
   });
-  if (c.watermark === 'free-placeholder') {
+  if (c.watermark === 'free-placeholder' || input.shopHandle?.trim()) {
     label(
       ctx,
-      'VideoKart.ir',
+      c.watermark === 'free-placeholder'
+        ? 'VideoKart.ir'
+        : (input.shopHandle?.trim().slice(0, 24) ?? ''),
       c.template === 'minimal' ? 28 : 335,
       626,
       128,

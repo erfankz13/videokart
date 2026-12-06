@@ -7,7 +7,10 @@ const messages: Record<string, string> = {
   OTP_UNAVAILABLE: 'ورود آزمایشی در این محیط فعال نیست.',
 };
 
-async function request<T>(path: string, body?: object): Promise<T> {
+export async function accountRequest<T>(
+  path: string,
+  body?: object,
+): Promise<T> {
   const response = await fetch('/api/v1' + path, {
     ...(body && {
       method: 'POST',
@@ -26,14 +29,26 @@ async function request<T>(path: string, body?: object): Promise<T> {
 
 export function useExportAccount() {
   const [remaining, setRemaining] = useState<number | null>(null);
+  const [plan, setPlan] = useState('free');
+  const [expiry, setExpiry] = useState<string | null>(null);
+  const [sandbox, setSandbox] = useState(false);
   const [phone, setPhone] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const refresh = useCallback(async () => {
     try {
-      const { entitlement } = await request<{
-        entitlement: { allowance: number; used: number };
+      const { entitlement, sandbox } = await accountRequest<{
+        entitlement: {
+          allowance: number;
+          used: number;
+          plan: string;
+          expires_at: string | null;
+        };
+        sandbox: boolean;
       }>('/account');
+      setPlan(entitlement.plan);
+      setExpiry(entitlement.expires_at);
+      setSandbox(sandbox);
       setRemaining(Math.max(0, entitlement.allowance - entitlement.used));
     } catch {
       setRemaining(null);
@@ -58,6 +73,9 @@ export function useExportAccount() {
 
   return {
     remaining,
+    plan,
+    expiry,
+    sandbox,
     phone,
     setPhone,
     busy,
@@ -65,28 +83,30 @@ export function useExportAccount() {
     refresh,
     signIn: () =>
       changeSession(async () => {
-        const { challengeId, developmentCode } = await request<{
+        const { challengeId, developmentCode } = await accountRequest<{
           challengeId: string;
           developmentCode: string;
         }>('/auth/otp/start', { phone });
-        await request('/auth/otp/verify', {
+        await accountRequest('/auth/otp/verify', {
           challengeId,
           code: developmentCode,
         });
       }),
     signOut: () =>
       changeSession(async () => {
-        await request('/auth/logout', {});
+        await accountRequest('/auth/logout', {});
       }),
     async reserve() {
-      const { attemptId, status } = await request<{
+      const { attemptId, status, watermark } = await accountRequest<{
         attemptId: string;
         status: string;
+        watermark: 'none' | 'free-placeholder';
       }>('/renders/reserve', { requestKey: crypto.randomUUID() });
       if (status !== 'reserved') throw new Error('رزرو سهمیه انجام نشد.');
-      return attemptId;
+      return { attemptId, watermark };
     },
-    complete: (id: string) => request('/renders/' + id + '/complete', {}),
-    release: (id: string) => request('/renders/' + id + '/release', {}),
+    complete: (id: string) =>
+      accountRequest('/renders/' + id + '/complete', {}),
+    release: (id: string) => accountRequest('/renders/' + id + '/release', {}),
   };
 }

@@ -5,6 +5,7 @@ import { AnimatedScene } from './AnimatedScene';
 import { Maximize2, Aperture, Ratio, ScanLine } from 'lucide-react';
 import { type Product, type ProductPhoto } from './product';
 import { useExportAccount } from './useExportAccount';
+import { SandboxCheckout } from './SandboxCheckout';
 import { Modal } from '../Shell';
 
 export function Preview({
@@ -15,12 +16,23 @@ export function Preview({
   photo?: ProductPhoto | undefined;
 }) {
   const account = useExportAccount();
+  const [checkout, setCheckout] = useState(false);
+  const [shopHandle, setShopHandle] = useState('');
+  const [download, setDownload] = useState<{ blob: Blob; extension: string }>();
   const [expanded, setExpanded] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
   const [exporting, setExporting] = useState(false);
   const [exportProgress, setExportProgress] = useState(0);
   const [exportError, setExportError] = useState('');
+  const previewProduct = {
+    ...product,
+    watermark:
+      account.plan === 'free'
+        ? ('free-placeholder' as const)
+        : ('none' as const),
+    shopHandle: account.plan === 'pro' ? shopHandle : '',
+  };
   const clock = useRef({ started: 0, at: 0 });
   useEffect(() => {
     if (!playing) return;
@@ -58,7 +70,8 @@ export function Preview({
     setExportProgress(0);
     let attemptId: string | undefined;
     try {
-      attemptId = await account.reserve();
+      const reservation = await account.reserve();
+      attemptId = reservation.attemptId;
       const urls = product.photos.map((photo) =>
         URL.createObjectURL(photo.blob),
       );
@@ -74,17 +87,20 @@ export function Preview({
         const result = await renderVideo({
           images,
           photos: product.photos,
-          composition: product,
+          composition: {
+            ...product,
+            watermark: reservation.watermark,
+            shopHandle:
+              account.plan === 'pro' && reservation.watermark === 'none'
+                ? shopHandle
+                : '',
+          },
           onProgress: setExportProgress,
         });
         await account.complete(attemptId);
         attemptId = undefined;
-        const url = URL.createObjectURL(result.blob);
-        const anchor = document.createElement('a');
-        anchor.href = url;
-        anchor.download = 'videokart-product.' + result.extension;
-        anchor.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        setDownload(result);
+        saveVideo(result);
       } finally {
         urls.forEach((url) => URL.revokeObjectURL(url));
       }
@@ -130,7 +146,7 @@ export function Preview({
         >
           <Maximize2 size={16} />
         </button>
-        <Poster product={product} time={time} />
+        <Poster product={previewProduct} time={time} />
       </div>
       <div className="playback-controls">
         <button
@@ -205,13 +221,47 @@ export function Preview({
           </form>
         ) : (
           <>
+            <p>
+              پلن{' '}
+              {account.plan === 'free'
+                ? 'رایگان'
+                : account.plan === 'basic'
+                  ? 'Basic'
+                  : 'Pro'}
+              {account.expiry &&
+                ` تا ${new Date(account.expiry).toLocaleDateString('fa-IR')}`}
+            </p>
+            {account.sandbox && (
+              <button
+                type="button"
+                disabled={exporting || account.busy}
+                onClick={() => setCheckout(true)}
+              >
+                ارتقا، تمدید و تاریخچه پرداخت
+              </button>
+            )}
+            {account.plan === 'pro' && (
+              <label>
+                شناسه فروشگاه روی ویدیو
+                <input
+                  dir="ltr"
+                  value={shopHandle}
+                  maxLength={24}
+                  onChange={(event) => setShopHandle(event.target.value)}
+                />
+              </label>
+            )}
             <p role="status">
               سهمیهٔ باقی‌مانده: {account.remaining.toLocaleString('fa-IR')}
             </p>
             <button
               type="button"
               disabled={exporting || account.busy}
-              onClick={() => void account.signOut()}
+              onClick={() => {
+                setDownload(undefined);
+                setShopHandle('');
+                void account.signOut();
+              }}
             >
               خروج
             </button>
@@ -234,6 +284,16 @@ export function Preview({
           ? `در حال ساخت ویدیو… ${Math.round(exportProgress * 100)}٪`
           : 'ساخت و دانلود ویدیو'}
       </button>
+      {download && (
+        <button type="button" onClick={() => saveVideo(download)}>
+          دانلود دوبارهٔ آخرین ویدیو
+        </button>
+      )}
+      {checkout && (
+        <Modal title="پرداخت آزمایشی" onClose={() => setCheckout(false)}>
+          <SandboxCheckout onChange={account.refresh} />
+        </Modal>
+      )}
       {exportError && (
         <p className="errors" role="alert">
           {exportError}
@@ -242,7 +302,7 @@ export function Preview({
       {expanded && (
         <Modal title="پیش‌نمایش ویدیو" onClose={() => setExpanded(false)}>
           <div className="expanded-poster">
-            <Poster product={product} time={time} />
+            <Poster product={previewProduct} time={time} />
           </div>
         </Modal>
       )}
@@ -256,4 +316,13 @@ function Poster({ product, time = 0 }: { product: Product; time?: number }) {
       <AnimatedScene product={product} time={time} />
     </div>
   );
+}
+
+function saveVideo(result: { blob: Blob; extension: string }) {
+  const url = URL.createObjectURL(result.blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = 'videokart-product.' + result.extension;
+  anchor.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

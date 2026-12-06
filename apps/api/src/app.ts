@@ -28,7 +28,7 @@ export function createApp(
   if (pool) {
     app.use(express.json({ limit: '8kb' }));
     app.use(API_V1_PATH, createAuthRouter(pool, development));
-    app.use(API_V1_PATH, createQuotaRouter(pool));
+    app.use(API_V1_PATH, createQuotaRouter(pool, development));
   }
   app.use((_request, response) => {
     response.status(404).json({ code: 'NOT_FOUND', requestId: randomUUID() });
