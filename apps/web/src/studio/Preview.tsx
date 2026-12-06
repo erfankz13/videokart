@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { renderVideo, VIDEO_OUTPUT } from '@videokart/renderer';
-import { Pause, Play, RotateCcw } from 'lucide-react';
+import { ArrowRight, Download, Pause, Play, RotateCcw } from 'lucide-react';
 import { AnimatedScene } from './AnimatedScene';
 import { Maximize2, Aperture, Ratio, ScanLine } from 'lucide-react';
-import { type Product, type ProductPhoto } from './product';
+import { problems, type Product, type ProductPhoto } from './product';
 import { useExportAccount } from './useExportAccount';
 import { SandboxCheckout } from './SandboxCheckout';
 import { Modal } from '../Shell';
@@ -11,9 +11,15 @@ import { Modal } from '../Shell';
 export function Preview({
   product,
   photo,
+  showOutput,
+  onEditProduct,
+  onBack,
 }: {
   product: Product;
   photo?: ProductPhoto | undefined;
+  showOutput: boolean;
+  onEditProduct: () => void;
+  onBack: () => void;
 }) {
   const account = useExportAccount();
   const [checkout, setCheckout] = useState(false);
@@ -25,6 +31,8 @@ export function Preview({
   const [exporting, setExporting] = useState(false);
   const [exportProgress, setExportProgress] = useState(0);
   const [exportError, setExportError] = useState('');
+  const productNeedsReview =
+    problems(product).length > 0 || Boolean(product.specInput.trim());
   const previewProduct = {
     ...product,
     watermark:
@@ -64,7 +72,7 @@ export function Preview({
     );
   }, [photo?.id]);
   async function exportVideo() {
-    if (!product.photos.length || exporting) return;
+    if (productNeedsReview || exporting) return;
     setExporting(true);
     setExportError('');
     setExportProgress(0);
@@ -123,190 +131,234 @@ export function Preview({
   }
 
   return (
-    <section className="panel preview-panel" aria-label="پیش‌نمایش ویدیو">
-      <div className="preview-heading">
-        <div className="heading-with-icon">
-          <ScanLine />
-          <h2>پیش‌نمایش</h2>
+    <>
+      <section
+        className="panel preview-panel studio-preview"
+        aria-label="پیش‌نمایش ویدیو"
+      >
+        <div className="preview-heading">
+          <div className="heading-with-icon">
+            <ScanLine />
+            <h2>پیش‌نمایش</h2>
+          </div>
+          <span className="static-tag">
+            <i />۹ ثانیه
+          </span>
         </div>
-        <span className="static-tag">
-          <i />۹ ثانیه
-        </span>
-      </div>
-      <div className="viewfinder">
-        <i className="corner a" />
-        <i className="corner b" />
-        <i className="corner c" />
-        <i className="corner d" />
-        <button
-          type="button"
-          className="expand-preview"
-          aria-label="بزرگ‌نمایی پیش‌نمایش"
-          onClick={() => setExpanded(true)}
-        >
-          <Maximize2 size={16} />
-        </button>
-        <Poster product={previewProduct} time={time} />
-      </div>
-      <div className="playback-controls">
-        <button
-          type="button"
-          aria-label={playing ? 'مکث' : 'پخش'}
-          onClick={() => {
-            if (time >= VIDEO_OUTPUT.durationMs) setTime(0);
-            setPlaying(!playing);
-          }}
-          disabled={!product.photos.length}
-        >
-          {playing ? <Pause /> : <Play />}
-        </button>
-        <button
-          type="button"
-          aria-label="پخش دوباره"
-          onClick={() => {
-            setTime(0);
-            setPlaying(false);
-            requestAnimationFrame(() => setPlaying(true));
-          }}
-          disabled={!product.photos.length}
-        >
-          <RotateCcw />
-        </button>
-        <input
-          aria-label="جابه‌جایی زمان پیش‌نمایش"
-          type="range"
-          min="0"
-          max={VIDEO_OUTPUT.durationMs}
-          step="1"
-          value={time}
-          onChange={(event) => {
-            setPlaying(false);
-            setTime(Number(event.target.value));
-          }}
-          disabled={!product.photos.length}
-        />
-        <span dir="ltr">{(time / 1000).toFixed(1)} / 9.0</span>
-      </div>
-      <div className="preview-meta">
-        <span>
-          <Ratio size={17} />
-          قاب عمودی <bdi>۹:۱۶</bdi>
-        </span>
-        <span dir="ltr">
-          <Aperture size={15} />
-          720 × 1280
-        </span>
-      </div>
-      <div>
-        {account.remaining === null ? (
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              void account.signIn();
-            }}
+        <div className="viewfinder">
+          <i className="corner a" />
+          <i className="corner b" />
+          <i className="corner c" />
+          <i className="corner d" />
+          <button
+            type="button"
+            className="expand-preview"
+            aria-label="بزرگ‌نمایی پیش‌نمایش"
+            onClick={() => setExpanded(true)}
           >
-            <label>
-              شماره موبایل آزمایشی
-              <input
-                type="tel"
-                dir="ltr"
-                required
-                value={account.phone}
-                onChange={(event) => account.setPhone(event.target.value)}
-              />
-            </label>
-            <button type="submit" disabled={account.busy}>
-              ورود آزمایشی
-            </button>
-          </form>
-        ) : (
-          <>
-            <p>
-              پلن{' '}
-              {account.plan === 'free'
-                ? 'رایگان'
-                : account.plan === 'basic'
-                  ? 'Basic'
-                  : 'Pro'}
-              {account.expiry &&
-                ` تا ${new Date(account.expiry).toLocaleDateString('fa-IR')}`}
-            </p>
-            {account.sandbox && (
+            <Maximize2 size={16} />
+          </button>
+          <Poster product={previewProduct} time={time} />
+        </div>
+        <div className="playback-controls">
+          <button
+            type="button"
+            aria-label={playing ? 'مکث' : 'پخش'}
+            onClick={() => {
+              if (time >= VIDEO_OUTPUT.durationMs) setTime(0);
+              setPlaying(!playing);
+            }}
+            disabled={!product.photos.length}
+          >
+            {playing ? <Pause /> : <Play />}
+          </button>
+          <button
+            type="button"
+            aria-label="پخش دوباره"
+            onClick={() => {
+              setTime(0);
+              setPlaying(false);
+              requestAnimationFrame(() => setPlaying(true));
+            }}
+            disabled={!product.photos.length}
+          >
+            <RotateCcw />
+          </button>
+          <input
+            aria-label="جابه‌جایی زمان پیش‌نمایش"
+            type="range"
+            min="0"
+            max={VIDEO_OUTPUT.durationMs}
+            step="1"
+            value={time}
+            onChange={(event) => {
+              setPlaying(false);
+              setTime(Number(event.target.value));
+            }}
+            disabled={!product.photos.length}
+          />
+          <span dir="ltr">{(time / 1000).toFixed(1)} / 9.0</span>
+        </div>
+        <div className="preview-meta">
+          <span>
+            <Ratio size={17} />
+            قاب عمودی <bdi>۹:۱۶</bdi>
+          </span>
+          <span dir="ltr">
+            <Aperture size={15} />
+            720 × 1280
+          </span>
+        </div>
+        {expanded && (
+          <Modal title="پیش‌نمایش ویدیو" onClose={() => setExpanded(false)}>
+            <div className="expanded-poster">
+              <Poster product={previewProduct} time={time} />
+            </div>
+          </Modal>
+        )}
+      </section>
+      <section
+        className="panel editor studio-stage"
+        id="studio-panel-2"
+        hidden={!showOutput}
+      >
+        <div className="section-title">
+          <div className="heading-with-icon">
+            <Download />
+            <h2 id="studio-stage-2" tabIndex={-1}>
+              خروجی و سهمیه
+            </h2>
+          </div>
+        </div>
+        <div className="studio-output">
+          {productNeedsReview && (
+            <p className="studio-output-note">
+              برای ساخت ویدیو، اطلاعات و تصاویر محصول را تکمیل و بازبینی کنید.
               <button
                 type="button"
-                disabled={exporting || account.busy}
-                onClick={() => setCheckout(true)}
+                className="studio-secondary"
+                onClick={onEditProduct}
               >
-                ارتقا، تمدید و تاریخچه پرداخت
+                بازبینی محصول
               </button>
-            )}
-            {account.plan === 'pro' && (
-              <label>
-                شناسه فروشگاه روی ویدیو
-                <input
-                  dir="ltr"
-                  value={shopHandle}
-                  maxLength={24}
-                  onChange={(event) => setShopHandle(event.target.value)}
-                />
-              </label>
-            )}
-            <p role="status">
-              سهمیهٔ باقی‌مانده: {account.remaining.toLocaleString('fa-IR')}
             </p>
-            <button
-              type="button"
-              disabled={exporting || account.busy}
-              onClick={() => {
-                setDownload(undefined);
-                setShopHandle('');
-                void account.signOut();
-              }}
-            >
-              خروج
-            </button>
-          </>
-        )}
-        {account.error && <p role="alert">{account.error}</p>}
-      </div>
-      <button
-        type="button"
-        className="primary export-video"
-        onClick={() => void exportVideo()}
-        disabled={
-          !product.photos.length ||
-          exporting ||
-          !account.remaining ||
-          account.busy
-        }
-      >
-        {exporting
-          ? `در حال ساخت ویدیو… ${Math.round(exportProgress * 100)}٪`
-          : 'ساخت و دانلود ویدیو'}
-      </button>
-      {download && (
-        <button type="button" onClick={() => saveVideo(download)}>
-          دانلود دوبارهٔ آخرین ویدیو
-        </button>
-      )}
-      {checkout && (
-        <Modal title="پرداخت آزمایشی" onClose={() => setCheckout(false)}>
-          <SandboxCheckout onChange={account.refresh} />
-        </Modal>
-      )}
-      {exportError && (
-        <p className="errors" role="alert">
-          {exportError}
-        </p>
-      )}
-      {expanded && (
-        <Modal title="پیش‌نمایش ویدیو" onClose={() => setExpanded(false)}>
-          <div className="expanded-poster">
-            <Poster product={previewProduct} time={time} />
+          )}
+          <div className="studio-account">
+            {account.remaining === null ? (
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void account.signIn();
+                }}
+              >
+                <label>
+                  شماره موبایل آزمایشی
+                  <input
+                    type="tel"
+                    dir="ltr"
+                    required
+                    value={account.phone}
+                    onChange={(event) => account.setPhone(event.target.value)}
+                  />
+                </label>
+                <button type="submit" disabled={account.busy}>
+                  ورود آزمایشی
+                </button>
+              </form>
+            ) : (
+              <>
+                <p>
+                  پلن{' '}
+                  {account.plan === 'free'
+                    ? 'رایگان'
+                    : account.plan === 'basic'
+                      ? 'Basic'
+                      : 'Pro'}
+                  {account.expiry &&
+                    ` تا ${new Date(account.expiry).toLocaleDateString('fa-IR')}`}
+                </p>
+                {account.sandbox && (
+                  <button
+                    className="studio-secondary"
+                    type="button"
+                    disabled={exporting || account.busy}
+                    onClick={() => setCheckout(true)}
+                  >
+                    ارتقا، تمدید و تاریخچه پرداخت
+                  </button>
+                )}
+                {account.plan === 'pro' && (
+                  <label>
+                    شناسه فروشگاه روی ویدیو
+                    <input
+                      dir="ltr"
+                      value={shopHandle}
+                      maxLength={24}
+                      onChange={(event) => setShopHandle(event.target.value)}
+                    />
+                  </label>
+                )}
+                <p role="status">
+                  سهمیهٔ باقی‌مانده: {account.remaining.toLocaleString('fa-IR')}
+                </p>
+                <button
+                  className="studio-secondary"
+                  type="button"
+                  disabled={exporting || account.busy}
+                  onClick={() => {
+                    setDownload(undefined);
+                    setShopHandle('');
+                    void account.signOut();
+                  }}
+                >
+                  خروج
+                </button>
+              </>
+            )}
+            {account.error && <p role="alert">{account.error}</p>}
           </div>
-        </Modal>
-      )}
-    </section>
+          <button
+            type="button"
+            className="primary export-video"
+            onClick={() => void exportVideo()}
+            disabled={
+              productNeedsReview ||
+              exporting ||
+              !account.remaining ||
+              account.busy
+            }
+          >
+            {exporting
+              ? `در حال ساخت ویدیو… ${Math.round(exportProgress * 100)}٪`
+              : 'ساخت و دانلود ویدیو'}
+          </button>
+          {download && (
+            <button
+              className="studio-secondary"
+              type="button"
+              onClick={() => saveVideo(download)}
+            >
+              دانلود دوبارهٔ آخرین ویدیو
+            </button>
+          )}
+          {checkout && (
+            <Modal title="پرداخت آزمایشی" onClose={() => setCheckout(false)}>
+              <SandboxCheckout onChange={account.refresh} />
+            </Modal>
+          )}
+          {exportError && (
+            <p className="errors" role="alert">
+              {exportError}
+            </p>
+          )}
+        </div>
+        <div className="studio-stage-actions">
+          <button type="button" className="studio-secondary" onClick={onBack}>
+            <ArrowRight size={17} /> بازگشت به قالب
+          </button>
+        </div>
+      </section>
+    </>
   );
 }
 

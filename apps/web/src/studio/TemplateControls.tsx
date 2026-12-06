@@ -44,10 +44,9 @@ export function TemplateControls({
   const resolved = resolveComposition(product);
   const capacity = specificationCapacity(Boolean(resolved.price));
   return (
-    <section className="template-controls panel" aria-label="انتخاب قالب">
+    <section className="template-controls" aria-label="انتخاب قالب">
       <div className="field-heading">
-        <h2>قالب و سبک ویدیو</h2>
-        <span>مرحلهٔ ۲</span>
+        <h3>انتخاب قالب</h3>
       </div>
       <div className="template-options">
         {TEMPLATE_IDS.map((id) => (

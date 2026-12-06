@@ -7,7 +7,8 @@ import {
   CircleCheck,
   FolderOpen,
   Layers3,
-  LockKeyhole,
+  Download,
+  ArrowRight,
   Package,
   Save,
   Trash2,
@@ -34,6 +35,11 @@ const states = {
     'پیش‌نویس در زبانه‌ای دیگر تغییر کرده است. برای دریافت نسخهٔ فعلی صفحه را تازه کنید.',
 };
 const modes = { amount: 'مبلغ', hidden: 'مخفی', custom: 'متن دلخواه' } as const;
+const stages = [
+  { label: 'محصول', icon: Package },
+  { label: 'قالب', icon: Layers3 },
+  { label: 'خروجی', icon: Download },
+] as const;
 
 export default function Studio() {
   const { product, loading, status, update, erase, saveForReview } =
@@ -45,6 +51,13 @@ export default function Studio() {
   const [pending, setPending] = useState(false);
   const [deleted, setDeleted] = useState(false);
   const [pickerVersion, setPickerVersion] = useState(0);
+  const [stage, setStage] = useState(0);
+  function navigate(next: number) {
+    setStage(next);
+    requestAnimationFrame(() => {
+      document.getElementById('studio-stage-' + next)?.focus();
+    });
+  }
   const errors = reviewed ? problems(product) : [];
   function change(patch: Partial<Product>) {
     setDeleted(false);
@@ -91,24 +104,37 @@ export default function Studio() {
             </div>
             <h1>استودیوی ساخت ویدیو</h1>
           </div>
-          <ol className="steps" aria-label="مراحل ساخت">
-            <li aria-current="step">
-              <b>۱</b>محصول
-            </li>
-            <li aria-label="قالب، در دسترس">
-              <b>۲</b>قالب
-            </li>
-            <li aria-label="خروجی، در مرحلهٔ بعد">
-              <b>۳</b>خروجی <LockKeyhole />
-            </li>
-          </ol>
         </div>
-        <div className="studio-grid">
-          <section className="panel editor">
+        <nav className="studio-navigation" aria-label="مراحل ساخت ویدیو">
+          <ol>
+            {stages.map(({ label, icon: Icon }, index) => (
+              <li key={label}>
+                <button
+                  type="button"
+                  aria-current={stage === index ? 'step' : undefined}
+                  aria-controls={'studio-panel-' + index}
+                  onClick={() => navigate(index)}
+                >
+                  <Icon aria-hidden="true" size={18} />
+                  <span>{label}</span>
+                  <small aria-hidden="true">{fa(index + 1)}</small>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </nav>
+        <div className="studio-grid studio-flow">
+          <section
+            className="panel editor studio-stage"
+            id="studio-panel-0"
+            hidden={stage !== 0}
+          >
             <div className="section-title">
               <div className="heading-with-icon">
                 <Package />
-                <h2>اطلاعات محصول</h2>
+                <h2 id="studio-stage-0" tabIndex={-1}>
+                  اطلاعات و مشخصات محصول
+                </h2>
               </div>
               <button
                 className="icon-button delete"
@@ -234,21 +260,53 @@ export default function Studio() {
                   : states[status]}
             </div>
           </section>
-          <div className="preview-column">
-            <Preview
-              product={product}
-              photo={product.photos.find((p) => p.id === selectedPhoto)}
-            />
+          <section
+            className="panel editor studio-stage"
+            id="studio-panel-1"
+            hidden={stage !== 1}
+          >
+            <div className="section-title">
+              <div className="heading-with-icon">
+                <Layers3 />
+                <h2 id="studio-stage-1" tabIndex={-1}>
+                  قالب و قاب‌بندی
+                </h2>
+              </div>
+            </div>
             <fieldset disabled={loading || busy || pending}>
+              <TemplateControls product={product} change={change} />
+              {product.photos.length > 0 && <h3>قاب‌بندی تصاویر</h3>}
               <FramingControls
                 photos={product.photos}
                 selected={selectedPhoto}
                 onSelect={setSelectedPhoto}
                 onChange={(photos) => change({ photos })}
               />
-              <TemplateControls product={product} change={change} />
             </fieldset>
-          </div>
+            <div className="studio-stage-actions">
+              <button
+                type="button"
+                className="studio-secondary"
+                onClick={() => navigate(0)}
+              >
+                <ArrowRight size={17} /> اطلاعات محصول
+              </button>
+              <button
+                type="button"
+                className="primary"
+                onClick={() => navigate(2)}
+              >
+                مرحلهٔ خروجی <ArrowLeft size={17} />
+              </button>
+            </div>
+          </section>
+          <Preview
+            product={product}
+            photo={product.photos.find((p) => p.id === selectedPhoto)}
+            showOutput={stage === 2}
+            onEditProduct={() => navigate(0)}
+            onBack={() => navigate(1)}
+          />
         </div>
         {modal === 'delete' && (
           <Modal
@@ -304,12 +362,25 @@ export default function Studio() {
               )}
             </div>
             <p className="field-note">{states[status]}</p>
-            <p className="field-note">
-              <Layers3 size={15} /> انتخاب قالب در مرحلهٔ بعد در دسترس خواهد بود.
-            </p>
-            <button className="primary" onClick={() => setModal(null)}>
-              بازگشت به ویرایش
-            </button>
+            <div className="studio-stage-actions">
+              <button
+                type="button"
+                className="studio-secondary"
+                onClick={() => setModal(null)}
+              >
+                بازگشت به ویرایش
+              </button>
+              <button
+                type="button"
+                className="primary"
+                onClick={() => {
+                  setModal(null);
+                  navigate(1);
+                }}
+              >
+                انتخاب قالب <ArrowLeft size={17} />
+              </button>
+            </div>
           </Modal>
         )}
       </main>

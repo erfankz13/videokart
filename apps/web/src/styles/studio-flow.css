@@ -1,0 +1,142 @@
+.studio-navigation {
+  margin-bottom: 20px;
+}
+
+.studio-navigation ol {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background: var(--surface);
+}
+
+.studio-navigation button {
+  display: flex;
+  width: 100%;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 5px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 750;
+}
+
+.studio-navigation button[aria-current='step'] {
+  background: var(--action);
+  color: white;
+}
+
+.studio-navigation button:not([aria-current]):hover {
+  border-color: var(--line);
+}
+
+.studio-navigation small {
+  font-size: 11px;
+  opacity: 0.8;
+}
+
+.studio-flow {
+  grid-template-areas: 'controls preview';
+}
+
+.studio-stage {
+  grid-area: controls;
+}
+
+.studio-stage[hidden] {
+  display: none;
+}
+
+.studio-preview {
+  grid-area: preview;
+}
+
+.studio-stage .template-controls {
+  padding: 0;
+}
+
+.studio-stage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.studio-stage-actions .primary,
+.studio-secondary {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 13px;
+}
+
+.studio-secondary {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--ink);
+  background: var(--surface);
+}
+
+.studio-output,
+.studio-account,
+.studio-account form {
+  display: grid;
+  gap: 12px;
+}
+
+.studio-account {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.studio-account input {
+  width: 100%;
+}
+
+.studio-account form button {
+  min-height: 44px;
+}
+
+.studio-output-note {
+  display: grid;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.studio-output .export-video {
+  margin: 0;
+}
+
+@media (max-width: 680px) {
+  .studio-flow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'controls' 'preview';
+  }
+
+  .studio-navigation {
+    margin-bottom: 14px;
+  }
+
+  .studio-navigation button {
+    gap: 5px;
+  }
+
+  .studio-navigation small {
+    display: none;
+  }
+}
