@@ -70,3 +70,28 @@ it('reports storage failure and permits a later retry', async () => {
   await store.write(emptyProduct());
   expect(await store.load()).toBeDefined();
 });
+
+it('restores per-image adjustments independently of order and new photo identities', async () => {
+  const store = new DraftStore(crypto.randomUUID());
+  const photo = {
+    id: 'old',
+    blob: new Blob(['photo']),
+    name: 'a.png',
+    width: 1600,
+    height: 900,
+    adjustment: { scale: 0.6, x: 0.8, y: -0.5 },
+  };
+  const fresh = {
+    id: 'new',
+    blob: new Blob(['new']),
+    name: 'a.png',
+    width: 900,
+    height: 1600,
+  };
+  await store.write({ ...emptyProduct(), name: 'X', photos: [fresh, photo] });
+  const result = await store.load();
+  expect(result?.photos[0]?.adjustment).toBeUndefined();
+  expect(result?.photos[1]?.adjustment).toEqual(photo.adjustment);
+  await store.write({ ...emptyProduct(), photos: [fresh] });
+  expect((await store.load())?.photos[0]?.adjustment).toBeUndefined();
+});

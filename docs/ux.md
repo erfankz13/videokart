@@ -53,3 +53,21 @@ approved PRD govern feature scope.
   application to run. Browsers may evict storage earlier. A confirmation dialog
   protects explicit deletion. Product data and font requests stay on the device
   and same origin respectively.
+
+## Increment 2 framing
+
+The renderer package computes contain geometry independently of React. The
+foreground fits the available photo region inside the 9:16 poster. Name,
+specifications and price retain their own regions so image adjustments cannot
+cover product text. A separate cover-fit, blurred background fills the poster.
+
+Each photo stores its own optional normalized scale and position. Scale spans
+25–100% of the largest complete fit. Horizontal and vertical position span
+the remaining free space. Reset uses a centered full fit. At full fit an axis
+with no free space stays centered. Legacy drafts without adjustments use the
+same default. A new photo receives a new identity and default framing, even
+when its filename matches a removed photo. Reordering moves the photo and its
+adjustment together. Preview selection is independent of cover selection.
+
+The review action is labelled “save and review product.” Only the product stage
+is available. Template and output remain labelled as later stages.

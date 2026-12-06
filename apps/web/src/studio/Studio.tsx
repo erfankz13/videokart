@@ -1,3 +1,4 @@
+import { FramingControls } from './FramingControls';
 import { useState } from 'react';
 import {
   ArrowLeft,
@@ -36,6 +37,7 @@ const modes = { amount: 'مبلغ', hidden: 'مخفی', custom: 'متن دلخو
 export default function Studio() {
   const { product, loading, status, update, erase, saveForReview } =
     useProduct();
+  const [selectedPhoto, setSelectedPhoto] = useState('');
   const [busy, setBusy] = useState(false);
   const [reviewed, setReviewed] = useState(false);
   const [modal, setModal] = useState<'delete' | 'review' | null>(null);
@@ -213,7 +215,7 @@ export default function Studio() {
                 onClick={() => void review()}
               >
                 <Save size={18} />
-                ذخیره و بازبینی <ArrowLeft size={19} />
+                ذخیره و بازبینی محصول <ArrowLeft size={19} />
               </button>
             </fieldset>
             <div
@@ -231,7 +233,20 @@ export default function Studio() {
                   : states[status]}
             </div>
           </section>
-          <Preview product={product} />
+          <div className="preview-column">
+            <Preview
+              product={product}
+              photo={product.photos.find((p) => p.id === selectedPhoto)}
+            />
+            <fieldset disabled={loading || busy || pending}>
+              <FramingControls
+                photos={product.photos}
+                selected={selectedPhoto}
+                onSelect={setSelectedPhoto}
+                onChange={(photos) => change({ photos })}
+              />
+            </fieldset>
+          </div>
         </div>
         {modal === 'delete' && (
           <Modal

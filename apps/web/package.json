@@ -12,6 +12,7 @@
   "dependencies": {
     "@fontsource-variable/vazirmatn": "^5.3.0",
     "@videokart/contracts": "0.1.0",
+    "@videokart/renderer": "0.1.0",
     "idb": "^8.0.4",
     "lucide-react": "^1.88.0",
     "react": "^19.3.1",

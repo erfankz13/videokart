@@ -5,3 +5,5 @@ export const VIDEO_OUTPUT = {
   durationMs: 9_000,
   framesPerSecond: 30,
 } as const;
+
+export * from './framing.js';

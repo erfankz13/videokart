@@ -6,11 +6,18 @@ import {
   Ratio,
   ScanLine,
 } from 'lucide-react';
+import { FramedPhoto } from './FramedPhoto';
 import { LocalImage } from './LocalImage';
-import { displayPrice, type Product } from './product';
+import { displayPrice, type Product, type ProductPhoto } from './product';
 import { Mark, Modal } from '../Shell';
 
-export function Preview({ product }: { product: Product }) {
+export function Preview({
+  product,
+  photo,
+}: {
+  product: Product;
+  photo?: ProductPhoto | undefined;
+}) {
   const [expanded, setExpanded] = useState(false);
   return (
     <section className="panel preview-panel" aria-label="پیش‌نمایش ثابت">
@@ -37,7 +44,7 @@ export function Preview({ product }: { product: Product }) {
         >
           <Maximize2 size={16} />
         </button>
-        <Poster product={product} />
+        <Poster product={product} photo={photo} />
       </div>
       <div className="preview-meta">
         <span>
@@ -52,7 +59,7 @@ export function Preview({ product }: { product: Product }) {
       {expanded && (
         <Modal title="پیش‌نمایش ثابت" onClose={() => setExpanded(false)}>
           <div className="expanded-poster">
-            <Poster product={product} />
+            <Poster product={product} photo={photo} />
           </div>
         </Modal>
       )}
@@ -60,8 +67,14 @@ export function Preview({ product }: { product: Product }) {
   );
 }
 
-function Poster({ product }: { product: Product }) {
-  const cover = product.photos[0];
+function Poster({
+  product,
+  photo,
+}: {
+  product: Product;
+  photo?: ProductPhoto | undefined;
+}) {
+  const cover = photo ?? product.photos[0];
   const price = displayPrice(product);
   return (
     <div className={'poster' + (cover ? ' populated' : '')}>
@@ -95,7 +108,7 @@ function Poster({ product }: { product: Product }) {
         </div>
         <div className="poster-image">
           {cover ? (
-            <LocalImage key={cover.id} photo={cover} />
+            <FramedPhoto key={cover.id} photo={cover} />
           ) : (
             <div className="empty-image">
               <ImageIcon />

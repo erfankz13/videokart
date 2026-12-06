@@ -1,4 +1,6 @@
+import type { ImageAdjustment } from '@videokart/renderer';
 export interface ProductPhoto {
+  adjustment?: ImageAdjustment;
   id: string;
   blob: Blob;
   name: string;

@@ -64,7 +64,7 @@ async function sampleImages(page: Page) {
     const crops: [number, number, number, number, string][] = [
       [0, 155, 512, 670, 'image/png'],
       [0, 295, 512, 512, 'image/jpeg'],
-      [20, 250, 484, 484, 'image/webp'],
+      [0, 330, 512, 300, 'image/webp'],
     ];
     return crops.map(([x, y, width, height, mimeType]) => {
       const canvas = document.createElement('canvas');
@@ -89,7 +89,7 @@ try {
   await page.getByRole('link', { name: 'ساخت اولین ویدیو' }).click();
   await page.getByText('پیش‌نویس جدید', { exact: true }).waitFor();
   await shot('studio-empty');
-  await page.getByRole('button', { name: 'ذخیره و بازبینی' }).click();
+  await page.getByRole('button', { name: 'ذخیره و بازبینی محصول' }).click();
   await page.getByText('نام محصول را وارد کنید.').waitFor();
   assert.equal(await page.locator('input[type=file]').isVisible(), false);
   const images = await sampleImages(page);
@@ -125,7 +125,7 @@ try {
   });
   await spec.fill('باتری ۳۰ ساعته');
   await spec.press('Enter');
-  await page.getByRole('button', { name: 'ذخیره و بازبینی' }).click();
+  await page.getByRole('button', { name: 'ذخیره و بازبینی محصول' }).click();
   await page.getByRole('dialog', { name: 'بازبینی محصول' }).waitFor();
   await page.keyboard.press('Escape');
   await page.reload();
@@ -137,6 +137,48 @@ try {
     await page.locator('.poster-bottom strong').innerText(),
     '۵٬۹۹۰٬۰۰۰ تومان',
   );
+
+  async function slider(label: string, value: string) {
+    await page.getByLabel(label, { exact: true }).evaluate((element, value) => {
+      const input = element as HTMLInputElement;
+      Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        'value',
+      )!.set!.call(input, value);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    }, value);
+  }
+  await slider('اندازهٔ تصویر', '0.65');
+  await slider('جایگاه افقی', '0.8');
+  await slider('جایگاه عمودی', '-0.7');
+  await page.getByText('ذخیره‌شده روی دستگاه', { exact: true }).waitFor();
+  await page.reload();
+  await page.getByText('ذخیره‌شده روی دستگاه', { exact: true }).waitFor();
+  assert.equal(
+    await page.getByLabel('اندازهٔ تصویر', { exact: true }).inputValue(),
+    '0.65',
+  );
+  await page
+    .getByLabel('تصویر پیش‌نمایش', { exact: true })
+    .selectOption({ index: 1 });
+  assert.equal(
+    await page.getByLabel('اندازهٔ تصویر', { exact: true }).inputValue(),
+    '1',
+  );
+  await slider('اندازهٔ تصویر', '0.5');
+  await page.getByRole('button', { name: 'بازنشانی قاب‌بندی' }).click();
+  assert.equal(
+    await page.getByLabel('اندازهٔ تصویر', { exact: true }).inputValue(),
+    '1',
+  );
+  await page
+    .getByLabel('تصویر پیش‌نمایش', { exact: true })
+    .selectOption({ index: 0 });
+  assert.equal(
+    await page.getByLabel('اندازهٔ تصویر', { exact: true }).inputValue(),
+    '0.65',
+  );
   for (const [size, width, height] of [
     ['desktop', 1440, 900],
     ['mobile', 390, 844],
@@ -145,6 +187,35 @@ try {
     for (const mode of ['light', 'dark'] as const) {
       await theme(mode);
       await shot('studio-' + size + '-' + mode);
+      for (const index of [0, 1, 2]) {
+        await page
+          .getByLabel('تصویر پیش‌نمایش', { exact: true })
+          .selectOption({ index });
+        await page
+          .locator('.foreground-image img')
+          .evaluate(async (img) => await (img as HTMLImageElement).decode());
+        const outer = await page.locator('.foreground-area').boundingBox();
+        const inner = await page.locator('.foreground-image').boundingBox();
+        assert.ok(
+          outer &&
+            inner &&
+            inner.x >= outer.x - 0.5 &&
+            inner.y >= outer.y - 0.5 &&
+            inner.x + inner.width <= outer.x + outer.width + 0.5 &&
+            inner.y + inner.height <= outer.y + outer.height + 0.5,
+        );
+        if (mode === 'dark')
+          await shot(
+            'framing-' +
+              size +
+              '-' +
+              ['portrait', 'square', 'landscape'][index],
+          );
+      }
+      await page
+        .getByLabel('تصویر پیش‌نمایش', { exact: true })
+        .selectOption({ index: 0 });
+
       if (size === 'mobile')
         await page.screenshot({
           path: join(output, 'studio-mobile-full-' + mode + '.png'),
@@ -190,6 +261,9 @@ try {
   await thumb.focus();
   await page.keyboard.press('Enter');
   await page.getByRole('button', { name: 'انتخاب به‌عنوان جلد' }).click();
+  await page
+    .getByLabel('تصویر پیش‌نمایش', { exact: true })
+    .selectOption({ index: 0 });
   await page.locator('.poster-image img[alt="aura-2.webp"]').waitFor();
   await input.setInputFiles(images);
   await page.getByText(/حداکثر پنج تصویر مجاز/).waitFor();
