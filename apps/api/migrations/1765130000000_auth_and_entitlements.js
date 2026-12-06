@@ -1,6 +1,4 @@
-exports.shorthands = undefined;
-
-exports.up = (pgm) => {
+export const up = (pgm) => {
   pgm.createTable('users', {
     id: { type: 'uuid', primaryKey: true },
     phone: { type: 'text', notNull: true, unique: true },
@@ -35,7 +33,7 @@ exports.up = (pgm) => {
   });
 };
 
-exports.down = (pgm) => {
+export const down = (pgm) => {
   pgm.dropTable('entitlements');
   pgm.dropTable('sessions');
   pgm.dropTable('otp_challenges');
