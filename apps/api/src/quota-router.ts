@@ -1,0 +1,84 @@
+import { randomUUID, createHash } from 'node:crypto';
+import { Router } from 'express';
+import type { Pool } from 'pg';
+
+const hash = (value: string) => createHash('sha256').update(value).digest('hex');
+function token(request: { headers: { cookie?: string } }) {
+  return request.headers.cookie?.match(/vk_session=([^;]+)/)?.[1];
+}
+export function createQuotaRouter(pool: Pool) {
+  const router = Router();
+  router.use(async (request, response, next) => {
+    const value = token(request);
+    if (!value) {
+      response.status(401).json({ code: 'AUTH_REQUIRED' });
+      return;
+    }
+    const session = await pool.query<{ user_id: string }>(
+      'SELECT user_id FROM sessions WHERE token_hash = $1 AND revoked_at IS NULL AND expires_at > now()',
+      [hash(value)],
+    );
+    if (!session.rows[0]) {
+      response.status(401).json({ code: 'AUTH_REQUIRED' });
+      return;
+    }
+    response.locals.userId = session.rows[0].user_id;
+    next();
+  });
+  router.get('/account', async (_request, response, next) => {
+    try {
+      const result = await pool.query(
+        'SELECT plan, allowance, used, expires_at FROM entitlements WHERE user_id = $1',
+        [response.locals.userId],
+      );
+      response.json({ entitlement: result.rows[0] ?? { plan: 'free', allowance: 1, used: 0, expires_at: null } });
+    } catch (error) { next(error); }
+  });
+  router.post('/renders/reserve', async (request, response, next) => {
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const entitlement = await client.query<{ id: string; allowance: number; used: number }>(
+        'SELECT id, allowance, used FROM entitlements WHERE user_id = $1 FOR UPDATE',
+        [response.locals.userId],
+      );
+      const row = entitlement.rows[0];
+      if (!row || row.used >= row.allowance) {
+        await client.query('ROLLBACK');
+        response.status(409).json({ code: 'QUOTA_EXHAUSTED' });
+        return;
+      }
+      const requestKey = typeof request.body?.requestKey === 'string' ? request.body.requestKey : randomUUID();
+      const existing = await client.query<{ id: string }>(
+        'SELECT id FROM render_attempts WHERE user_id = $1 AND request_key = $2',
+        [response.locals.userId, requestKey],
+      );
+      if (existing.rows[0]) {
+        await client.query('COMMIT');
+        response.json({ attemptId: existing.rows[0].id });
+        return;
+      }
+      const attemptId = randomUUID();
+      await client.query(
+        'INSERT INTO render_attempts (id, user_id, request_key, status, expires_at) VALUES ($1, $2, $3, \'reserved\', now() + interval \'2 minutes\')',
+        [attemptId, response.locals.userId, requestKey],
+      );
+      await client.query('UPDATE entitlements SET used = used + 1, updated_at = now() WHERE id = $1', [row.id]);
+      await client.query('COMMIT');
+      response.status(201).json({ attemptId });
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      next(error);
+    } finally { client.release(); }
+  });
+  router.post('/renders/:id/complete', async (request, response, next) => {
+    try {
+      const result = await pool.query(
+        'UPDATE render_attempts SET status = \'completed\', completed_at = now() WHERE id = $1 AND user_id = $2 AND status = \'reserved\' RETURNING id, status',
+        [request.params.id, response.locals.userId],
+      );
+      response.json(result.rows[0] ?? { id: request.params.id, status: 'completed' });
+    } catch (error) { next(error); }
+  });
+  return router;
+}
