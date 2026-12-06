@@ -4,6 +4,7 @@ import { Pause, Play, RotateCcw } from 'lucide-react';
 import { AnimatedScene } from './AnimatedScene';
 import { Maximize2, Aperture, Ratio, ScanLine } from 'lucide-react';
 import { type Product, type ProductPhoto } from './product';
+import { useExportAccount } from './useExportAccount';
 import { Modal } from '../Shell';
 
 export function Preview({
@@ -13,6 +14,7 @@ export function Preview({
   product: Product;
   photo?: ProductPhoto | undefined;
 }) {
+  const account = useExportAccount();
   const [expanded, setExpanded] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
@@ -54,7 +56,9 @@ export function Preview({
     setExporting(true);
     setExportError('');
     setExportProgress(0);
+    let attemptId: string | undefined;
     try {
+      attemptId = await account.reserve();
       const urls = product.photos.map((photo) => URL.createObjectURL(photo.blob));
       try {
         const images = await Promise.all(
@@ -71,6 +75,8 @@ export function Preview({
           composition: product,
           onProgress: setExportProgress,
         });
+        await account.complete(attemptId);
+        attemptId = undefined;
         const url = URL.createObjectURL(result.blob);
         const anchor = document.createElement('a');
         anchor.href = url;
@@ -81,9 +87,18 @@ export function Preview({
         urls.forEach((url) => URL.revokeObjectURL(url));
       }
     } catch (error) {
+      if (attemptId) {
+        try {
+          await account.release(attemptId);
+        } catch {
+          setExportError('وضعیت سهمیه تأیید نشد. اتصال را بررسی کنید.');
+          return;
+        }
+      }
       setExportError(error instanceof Error ? error.message : 'ساخت ویدیو انجام نشد.');
     } finally {
       setExporting(false);
+      void account.refresh();
     }
   }
 
@@ -162,11 +177,37 @@ export function Preview({
           720 × 1280
         </span>
       </div>
+      <div>
+        {account.remaining === null ? (
+          <form onSubmit={(event) => {
+            event.preventDefault();
+            void account.signIn();
+          }}>
+            <label>
+              شماره موبایل آزمایشی
+              <input type="tel" dir="ltr" required value={account.phone}
+                onChange={(event) => account.setPhone(event.target.value)} />
+            </label>
+            <button type="submit" disabled={account.busy}>
+              ورود آزمایشی
+            </button>
+          </form>
+        ) : (
+          <>
+            <p role="status">سهمیهٔ باقی‌مانده: {account.remaining.toLocaleString('fa-IR')}</p>
+            <button type="button" disabled={exporting || account.busy}
+              onClick={() => void account.signOut()}>
+              خروج
+            </button>
+          </>
+        )}
+        {account.error && <p role="alert">{account.error}</p>}
+      </div>
       <button
         type="button"
         className="primary export-video"
         onClick={() => void exportVideo()}
-        disabled={!product.photos.length || exporting}
+        disabled={!product.photos.length || exporting || !account.remaining || account.busy}
       >
         {exporting ? `در حال ساخت ویدیو… ${Math.round(exportProgress * 100)}٪` : 'ساخت و دانلود ویدیو'}
       </button>
