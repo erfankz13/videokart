@@ -5,8 +5,8 @@ import type { Pool, PoolClient } from 'pg';
 
 const hash = (value: string) =>
   createHash('sha256').update(value).digest('hex');
-function token(request: { headers: { cookie?: string } }) {
-  return request.headers.cookie?.match(/vk_session=([^;]+)/)?.[1];
+function token(cookie: string | undefined) {
+  return cookie?.match(/(?:^|;\s*)vk_session=([^;]+)/)?.[1];
 }
 async function activePeriod(database: Pool | PoolClient, userId: string) {
   const { rows } = await database.query<{
@@ -29,7 +29,7 @@ async function activePeriod(database: Pool | PoolClient, userId: string) {
 export function createQuotaRouter(pool: Pool, sandbox = false) {
   const router = Router();
   router.use(['/account', '/renders'], async (request, response, next) => {
-    const value = token(request);
+    const value = token(request.headers.cookie);
     if (!value) {
       response.status(401).json({ code: 'AUTH_REQUIRED' });
       return;
