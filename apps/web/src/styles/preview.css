@@ -295,3 +295,50 @@
 .poster-image:has(.empty-image) {
   display: grid;
 }
+.animated-scene {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.playback-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.playback-controls button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.playback-controls svg {
+  width: 17px;
+}
+.playback-controls input {
+  min-width: 0;
+  flex: 1;
+  padding: 0;
+  accent-color: var(--accent);
+}
+.playback-controls span {
+  font: 12px monospace;
+  white-space: nowrap;
+}
+.motion-variation {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+.motion-variation select {
+  min-height: 44px;
+  padding: 4px 10px;
+  color: var(--ink);
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}

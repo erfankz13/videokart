@@ -7,3 +7,4 @@ export const VIDEO_OUTPUT = {
 } as const;
 
 export * from './framing.js';
+export * from './timeline.js';

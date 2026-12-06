@@ -71,3 +71,15 @@ adjustment together. Preview selection is independent of cover selection.
 
 The review action is labelled “save and review product.” Only the product stage
 is available. Template and output remain labelled as later stages.
+
+## Increment 3 animated preview
+
+The studio preview uses a nine-second, time-addressable scene. Each photo gets
+an equal slot; a 500 ms crossfade at the end of each slot introduces the next
+photo. A single photo fills the full duration. Three motion variations use the
+same pure timeline for normal playback and seeking. The renderer draws a blurred
+fill and a contained foreground on Canvas. Every motion frame respects the
+saved per-photo scale and position while keeping the complete foreground in
+bounds. Playback controls support pause, replay and millisecond seeking. Choosing
+a photo in the editor seeks to its scene for framing inspection. Template
+selection and video export remain future work.
