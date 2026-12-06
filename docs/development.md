@@ -109,3 +109,24 @@ returns HTTP 503 with `database: "unconfigured"`. In all three cases,
 
 GitHub Actions runs `npm ci` and the same quality checks as `npm run check`.
 Check changes from a fresh dependency installation before requesting review.
+
+## Local product editor and Chromium review
+
+On Windows 11 PowerShell run `npm ci` and `npm run dev:web` in the repository
+root. Open `http://127.0.0.1:5173/studio`. No database or API process is
+required for the landing, product editor, or draft storage. Run `npm run check`
+from a second terminal for the automated suite.
+
+With Chrome or Chromium installed, run the real-browser smoke check in the
+second terminal. Set the executable path to your actual browser installation:
+
+```powershell
+$env:CHROMIUM_PATH = "$env:ProgramFiles\Google\Chrome\Application\chrome.exe"
+$env:SCREENSHOT_DIR = "$env:TEMP\videokart-i1-review"
+npm run smoke -w @videokart/web
+```
+
+On Linux the same npm command defaults to `/usr/bin/chromium`. The smoke check
+uses its own browser profile and local image fixtures. Set `STUDIO_URL` to
+test a different local development or preview port. It writes the review
+screenshots to the system temporary directory unless `SCREENSHOT_DIR` is set.

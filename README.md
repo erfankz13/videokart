@@ -5,8 +5,10 @@ advertisement from 1–5 product photos and seller-provided specifications. The
 approved browser rendering architecture uses HTML5 Canvas and MediaRecorder. Product
 media stays in the browser.
 
-This repository contains the Phase 3 engineering foundation. The temporary RTL
-page reports whether it can reach the API. Product features start in later phases.
+Increment 1 provides the Aurora landing page at `/` and a local product editor
+at `/studio`. The editor supports product photos, specifications, a static
+portrait preview and seven-day IndexedDB drafts. See [the design brief](docs/ux.md).
+The API connectivity diagnostic is available at `/diagnostics`.
 
 ## Stack and workspaces
 
@@ -34,8 +36,8 @@ npm run dev
 ```
 
 Open `http://127.0.0.1:5173` on the machine running the application. The API
-defaults to `http://127.0.0.1:3001`. PostgreSQL is optional for the temporary
-page and health endpoint. Readiness reports HTTP 503 until a configured database
+defaults to `http://127.0.0.1:3001`. PostgreSQL is optional for the studio
+and health endpoint. Readiness reports HTTP 503 until a configured database
 responds.
 
 See the [development guide](docs/development.md) for Windows, Linux, and Codex

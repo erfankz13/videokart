@@ -1,7 +1,7 @@
 # Engineering foundation
 
 The web application and versioned HTTP API use a same-origin interface. Vite
-forwards `/api` to Express during development. The browser checks API liveness
+forwards `/api` to Express during development. The diagnostics page checks API liveness
 with the shared health contract. API readiness separately checks authenticated
 PostgreSQL connectivity with `SELECT 1`.
 
