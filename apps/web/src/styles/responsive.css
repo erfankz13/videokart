@@ -108,7 +108,7 @@
     padding: 9px;
   }
   .poster {
-    width: clamp(120px, 33vw, 158px);
+    width: clamp(170px, 48vw, 220px);
     border-radius: 8px;
   }
   .preview-meta {
