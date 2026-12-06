@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import App from '../src/App';
+import Diagnostics from '../src/Diagnostics';
 
 afterEach(() => {
   cleanup();
@@ -13,7 +13,7 @@ describe('development page', () => {
     const fetchHealth = vi.fn(() => new Promise<Response>(() => {}));
     vi.stubGlobal('fetch', fetchHealth);
 
-    render(<App />);
+    render(<Diagnostics />);
 
     expect(screen.getByRole('heading', { name: 'VideoKart' })).toBeDefined();
     expect(screen.getByRole('status').textContent).toBe(
@@ -30,7 +30,7 @@ describe('development page', () => {
       'fetch',
       vi.fn().mockResolvedValue(Response.json({ status: 'ok' })),
     );
-    render(<App />);
+    render(<Diagnostics />);
 
     await waitFor(() => {
       expect(screen.getByRole('status').textContent).toBe(
@@ -44,7 +44,7 @@ describe('development page', () => {
       'fetch',
       vi.fn().mockResolvedValue(new Response(null, { status: 503 })),
     );
-    render(<App />);
+    render(<Diagnostics />);
 
     await waitFor(() => {
       expect(screen.getByRole('status').textContent).toBe(
@@ -58,7 +58,7 @@ describe('development page', () => {
       'fetch',
       vi.fn().mockResolvedValue(Response.json({ status: 'unexpected' })),
     );
-    render(<App />);
+    render(<Diagnostics />);
 
     await waitFor(() => {
       expect(screen.getByRole('status').textContent).toBe(

@@ -1,25 +1,5 @@
-:root {
-  font-family: system-ui, sans-serif;
-  color: #17212b;
-  background: #f7f8fa;
-}
-
-body {
-  margin: 0;
-}
-
-main {
-  max-inline-size: 36rem;
-  margin-inline: auto;
-  padding: clamp(1.5rem, 6vw, 3rem);
-}
-
-h1 {
-  margin-block: 0 0.75rem;
-  text-align: right;
-}
-
-p {
-  margin: 0;
-  line-height: 1.75;
-}
+@import './styles/base.css';
+@import './styles/editor.css';
+@import './styles/preview.css';
+@import './styles/landing.css';
+@import './styles/responsive.css';
