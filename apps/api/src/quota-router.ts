@@ -38,6 +38,16 @@ export function createQuotaRouter(pool: Pool) {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
+      const requestKey = typeof request.body?.requestKey === 'string' ? request.body.requestKey : randomUUID();
+      const existing = await client.query<{ id: string; status: string }>(
+        'SELECT id, status FROM render_attempts WHERE user_id = $1 AND request_key = $2',
+        [response.locals.userId, requestKey],
+      );
+      if (existing.rows[0]) {
+        await client.query('COMMIT');
+        response.json({ attemptId: existing.rows[0].id, status: existing.rows[0].status });
+        return;
+      }
       const entitlement = await client.query<{ id: string; allowance: number; used: number }>(
         'SELECT id, allowance, used FROM entitlements WHERE user_id = $1 FOR UPDATE',
         [response.locals.userId],
@@ -48,16 +58,6 @@ export function createQuotaRouter(pool: Pool) {
         response.status(409).json({ code: 'QUOTA_EXHAUSTED' });
         return;
       }
-      const requestKey = typeof request.body?.requestKey === 'string' ? request.body.requestKey : randomUUID();
-      const existing = await client.query<{ id: string }>(
-        'SELECT id FROM render_attempts WHERE user_id = $1 AND request_key = $2',
-        [response.locals.userId, requestKey],
-      );
-      if (existing.rows[0]) {
-        await client.query('COMMIT');
-        response.json({ attemptId: existing.rows[0].id });
-        return;
-      }
       const attemptId = randomUUID();
       await client.query(
         'INSERT INTO render_attempts (id, user_id, request_key, status, expires_at) VALUES ($1, $2, $3, \'reserved\', now() + interval \'2 minutes\')',
@@ -65,7 +65,7 @@ export function createQuotaRouter(pool: Pool) {
       );
       await client.query('UPDATE entitlements SET used = used + 1, updated_at = now() WHERE id = $1', [row.id]);
       await client.query('COMMIT');
-      response.status(201).json({ attemptId });
+      response.status(201).json({ attemptId, status: 'reserved' });
     } catch (error) {
       await client.query('ROLLBACK').catch(() => undefined);
       next(error);
@@ -79,6 +79,30 @@ export function createQuotaRouter(pool: Pool) {
       );
       response.json(result.rows[0] ?? { id: request.params.id, status: 'completed' });
     } catch (error) { next(error); }
+  });
+  router.post('/renders/:id/release', async (request, response, next) => {
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const result = await client.query<{ id: string; user_id: string }>(
+        'UPDATE render_attempts SET status = \'released\', completed_at = now() WHERE id = $1 AND user_id = $2 AND status = \'reserved\' AND expires_at > now() RETURNING id, user_id',
+        [request.params.id, response.locals.userId],
+      );
+      if (!result.rows[0]) {
+        await client.query('COMMIT');
+        response.json({ id: request.params.id, status: 'unchanged' });
+        return;
+      }
+      await client.query(
+        'UPDATE entitlements SET used = GREATEST(used - 1, 0), updated_at = now() WHERE user_id = $1',
+        [response.locals.userId],
+      );
+      await client.query('COMMIT');
+      response.json({ id: request.params.id, status: 'released' });
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      next(error);
+    } finally { client.release(); }
   });
   return router;
 }
