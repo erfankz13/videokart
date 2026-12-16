@@ -4,8 +4,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.ts';
 import type { CheckDatabase } from '../src/status-router.ts';
 
-async function startTestServer(checkDatabase?: CheckDatabase) {
-  const server = createApp(checkDatabase).listen(0, '127.0.0.1');
+async function startTestServer(checkDatabase?: CheckDatabase, demo = false) {
+  const server = createApp(
+    checkDatabase,
+    undefined,
+    false,
+    undefined,
+    demo,
+  ).listen(0, '127.0.0.1');
   await once(server, 'listening');
   const { port } = server.address() as AddressInfo;
 
@@ -29,6 +35,15 @@ afterEach(async () => {
 });
 
 describe('API status endpoints', () => {
+  it.each([true, false])(
+    'exposes local presentation state %s without caching or a database',
+    async (enabled) => {
+      testServer = await startTestServer(undefined, enabled);
+      const response = await testServer.request('/presentation');
+      expect(response.headers.get('cache-control')).toBe('no-store');
+      expect(await response.json()).toEqual({ enabled });
+    },
+  );
   it('reports liveness without calling the database', async () => {
     const checkDatabase = vi
       .fn()

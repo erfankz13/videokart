@@ -14,8 +14,8 @@ export default function Landing() {
               <em>ویدیو بساز</em>
             </h1>
             <p>
-              تا ۵ عکس انتخاب کن و ساخت ویدیوی تبلیغاتی ۹ ثانیه‌ای محصولت را از
-              استودیو شروع کن.
+              تا ۱۰ عکس انتخاب کن، قالب و موسیقی را تنظیم کن و ویدیوی محصولت را
+              روی همین دستگاه بساز.
             </p>
             <a className="primary" href="/studio">
               ساخت اولین ویدیو <ArrowLeft />
@@ -37,11 +37,11 @@ export default function Landing() {
         </div>
         <div className="feature-strip">
           <span>
-            <Images />۱ تا ۵ تصویر محصول
+            <Images />۱ تا ۱۰ تصویر محصول
           </span>
           <span>
             <Timer />
-            ویدیوی عمودی ۹ ثانیه‌ای
+            ویدیوی ۵ تا ۶۰ ثانیه‌ای
           </span>
           <span>
             <ShieldCheck />

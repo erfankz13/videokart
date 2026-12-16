@@ -3,6 +3,8 @@ import { useCallback, useEffect, useState } from 'react';
 const messages: Record<string, string> = {
   AUTH_REQUIRED: 'برای ساخت ویدیو وارد حساب شوید.',
   QUOTA_EXHAUSTED: 'سهمیهٔ ساخت ویدیو تمام شده است.',
+  INVALID_RESERVATION:
+    'اعتبار رزرو پایان یافت. وضعیت سهمیه را بررسی و دوباره تلاش کنید.',
   INVALID_PHONE: 'شماره موبایل معتبر وارد کنید.',
   OTP_UNAVAILABLE: 'ورود آزمایشی در این محیط فعال نیست.',
 };
@@ -105,6 +107,7 @@ export function useExportAccount() {
       if (status !== 'reserved') throw new Error('رزرو سهمیه انجام نشد.');
       return { attemptId, watermark };
     },
+    renew: (id: string) => accountRequest('/renders/' + id + '/renew', {}),
     complete: (id: string) =>
       accountRequest('/renders/' + id + '/complete', {}),
     release: (id: string) => accountRequest('/renders/' + id + '/release', {}),

@@ -18,6 +18,9 @@ const app = createApp(
     process.env['VIDEOKART_DEV_OTP'] === '1' &&
     process.env['NODE_ENV'] !== 'production',
   webRoot,
+  config.API_HOST === '127.0.0.1' &&
+    process.env['VIDEOKART_PRESENTATION'] === '1' &&
+    process.env['NODE_ENV'] !== 'production',
 );
 const server = app.listen(config.API_PORT, config.API_HOST, () => {
   console.info(

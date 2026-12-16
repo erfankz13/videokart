@@ -21,12 +21,19 @@ import {
 } from './product';
 
 interface Props {
+  limit?: number;
   photos: ProductPhoto[];
   change: (photos: ProductPhoto[]) => void;
   busy: boolean;
   onBusy: (busy: boolean) => void;
 }
-export function PhotoPicker({ photos, change, busy, onBusy }: Props) {
+export function PhotoPicker({
+  limit = MAX_PHOTOS,
+  photos,
+  change,
+  busy,
+  onBusy,
+}: Props) {
   const input = useRef<HTMLInputElement>(null);
   const processing = useRef(false);
   const [errors, setErrors] = useState<string[]>([]);
@@ -45,7 +52,12 @@ export function PhotoPicker({ photos, change, busy, onBusy }: Props) {
     onBusy(true);
     setErrors([]);
     try {
-      const result = await collectPhotos(files, photos.length);
+      const result = await collectPhotos(
+        files,
+        photos.length,
+        undefined,
+        limit,
+      );
       if (result.photos.length) change([...photos, ...result.photos]);
       setErrors(result.errors);
     } finally {
@@ -69,7 +81,9 @@ export function PhotoPicker({ photos, change, busy, onBusy }: Props) {
     >
       <div className="field-heading">
         <h3>تصاویر محصول</h3>
-        <span className="counter">{fa(photos.length)} از ۵</span>
+        <span className="counter">
+          {fa(photos.length)} از {fa(limit)}
+        </span>
       </div>
       <input
         ref={input}
@@ -106,7 +120,7 @@ export function PhotoPicker({ photos, change, busy, onBusy }: Props) {
             </span>
           </button>
         ))}
-        {photos.length < MAX_PHOTOS && (
+        {photos.length < limit && (
           <button
             type="button"
             className={'upload ' + (!photos.length ? 'wide' : '')}
@@ -124,7 +138,7 @@ export function PhotoPicker({ photos, change, busy, onBusy }: Props) {
           ? 'در حال بررسی تصاویر…'
           : photos.length
             ? 'تصویر اول، جلد محصول است. برای جابه‌جایی یا حذف، تصویر را انتخاب کنید.'
-            : 'یک تا پنج تصویر انتخاب کنید یا اینجا رها کنید.'}
+            : 'تا ' + fa(limit) + ' تصویر انتخاب کنید یا اینجا رها کنید.'}
       </p>
       {photos.some(isLowResolution) && (
         <p className="warning">

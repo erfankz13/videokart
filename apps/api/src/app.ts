@@ -23,10 +23,14 @@ export function createApp(
   pool?: Pool,
   development = false,
   webRoot?: string,
+  demo = false,
 ) {
   const app = express();
   app.disable('x-powered-by');
   app.use(API_V1_PATH, createStatusRouter(checkDatabase));
+  app.get(API_V1_PATH + '/presentation', (_req, res) => {
+    res.set('Cache-Control', 'no-store').json({ enabled: demo });
+  });
   if (pool) {
     app.use(express.json({ limit: '8kb' }));
     app.use(API_V1_PATH, createAuthRouter(pool, development));

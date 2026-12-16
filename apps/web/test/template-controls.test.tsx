@@ -8,7 +8,7 @@ afterEach(cleanup);
 describe('template controls', () => {
   it('switches templates, accents and motion using saved product patches', () => {
     const change = vi.fn();
-    const product = emptyProduct();
+    const product = { ...emptyProduct(), direction: { classic: true } };
     const view = render(<TemplateControls product={product} change={change} />);
     fireEvent.click(screen.getByRole('button', { name: /Industrial/ }));
     expect(change).toHaveBeenLastCalledWith({

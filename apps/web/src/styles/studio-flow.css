@@ -140,3 +140,212 @@
     display: none;
   }
 }
+.page-title {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.vk-mode,
+.vk-scenes {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.vk-mode {
+  border-radius: 14px;
+  background: var(--surface);
+  padding: 4px;
+  border: 1px solid var(--line);
+}
+.vk-mode button,
+.vk-scenes button,
+.vk-scenes select,
+.vk-suggest {
+  padding: 7px 12px;
+  font: inherit;
+  font-size: 13px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--field);
+  color: var(--muted);
+}
+.vk-mode button[aria-pressed='true'],
+.vk-scenes button[aria-pressed='true'] {
+  background: var(--action);
+  color: white;
+}
+.vk-scenes {
+  justify-content: center;
+  direction: ltr;
+  margin: 10px auto;
+}
+.vk-scenes button,
+.vk-scenes select {
+  border-color: var(--line);
+  padding: 5px 8px;
+  min-width: 32px;
+}
+.director {
+  margin: 18px 0;
+  font-size: 14px;
+  min-width: 0;
+}
+.director details {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  margin: 12px 0;
+  background: var(--field);
+  padding: 0 15px;
+}
+.director details[open] {
+  padding-bottom: 12px;
+}
+.director summary {
+  cursor: pointer;
+  line-height: 1.75;
+  padding: 13px 0;
+  font-weight: 760;
+  color: var(--ink);
+}
+.director summary::marker {
+  color: var(--accent);
+}
+.vk-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 14px;
+}
+.director label {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  min-width: 0;
+  margin: 8px 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.director select,
+.director input:not([type='checkbox']) {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin-top: 6px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  padding: 6px 10px;
+  height: 42px;
+  font: inherit;
+  color: var(--ink);
+}
+.director input[type='range'] {
+  accent-color: var(--accent);
+  height: 22px;
+  border: none;
+  background: none;
+  padding: 0;
+}
+.director input[type='checkbox'],
+.vk-demo input {
+  width: 17px;
+  height: 17px;
+  vertical-align: middle;
+  accent-color: var(--accent);
+}
+.director .vk-value {
+  float: left;
+  color: var(--accent);
+}
+.vk-demo,
+.vk-suggest {
+  color: var(--accent);
+  background: var(--tint);
+  padding: 9px 14px;
+  border-radius: 11px;
+  font-size: 13px;
+}
+.vk-result,
+.vk-progress {
+  display: grid;
+  gap: 10px;
+  text-align: center;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.vk-result video {
+  width: 100%;
+  max-height: 46dvh;
+  border-radius: 12px;
+  background: #111;
+}
+.vk-progress progress {
+  width: 100%;
+  accent-color: var(--accent);
+}
+.template-option.luxury .template-sample {
+  background: linear-gradient(
+    135deg,
+    #15100e 45%,
+    #e0bc73 46% 48%,
+    #362c1a 49%
+  );
+}
+.template-option.neon .template-sample {
+  background: radial-gradient(
+    ellipse at 70% 65%,
+    #4bffcb,
+    #203860 39%,
+    #151125
+  );
+}
+.template-option.editorial .template-sample {
+  background: linear-gradient(105deg, #f5e5db 55%, #c54d76 56%);
+}
+@media (max-width: 480px) {
+  .vk-fields {
+    gap: 4px 9px;
+  }
+  .director details {
+    padding-inline: 10px;
+  }
+  .director select {
+    padding-inline: 4px;
+  }
+  .director input[type='file'] {
+    font-size: 11px;
+  }
+  .vk-mode {
+    margin: auto;
+  }
+  .director .vk-fields:has(input[type='file']) {
+    grid-template-columns: 1fr;
+  }
+}
+.modal:has(.vk-cinema) {
+  width: min(920px, calc(100% - 24px));
+  max-height: 96dvh;
+}
+.vk-cinema {
+  text-align: center;
+}
+.vk-cinema:fullscreen {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  background: var(--surface);
+  padding: 16px;
+  overflow: auto;
+}
+.vk-cinema .expanded-poster {
+  width: 100%;
+}
+.vk-cinema .expanded-poster .poster {
+  width: min(100%, calc(64dvh * var(--vk-ratio))) !important;
+}
+.vk-cinema .playback-controls {
+  width: min(100%, 630px);
+  margin-inline: auto;
+}

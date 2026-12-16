@@ -1,14 +1,23 @@
 import { useEffect, useRef } from 'react';
-import { drawComposition } from '@videokart/renderer';
+import {
+  drawDirected,
+  dimensions,
+  settings,
+  type SceneAssets,
+} from '@videokart/renderer';
 import type { Product } from './product';
 
 export function AnimatedScene({
   product,
+  assets,
   time,
 }: {
   product: Product;
+  assets: SceneAssets;
   time: number;
 }) {
+  const direction = settings(product.direction);
+  const size = dimensions(direction);
   const photos = product.photos;
   const canvas = useRef<HTMLCanvasElement>(null);
   const decoded = useRef<HTMLImageElement[]>([]);
@@ -38,6 +47,7 @@ export function AnimatedScene({
         canvas.current?.dispatchEvent(new Event('scene-ready'));
       })
       .catch(() => {
+        if (!active) return;
         decoded.current = [];
       });
     return () => {
@@ -48,40 +58,30 @@ export function AnimatedScene({
   }, [photos.map((photo) => photo.id + ':' + photo.blob.size).join('|')]);
   useEffect(() => {
     const element = canvas.current;
-    const context = element?.getContext('2d');
-    if (!element || !context) return;
-    drawComposition(
-      context,
-      decoded.current,
-      photos,
-      time,
-      { width: element.width, height: element.height },
-      product,
-    );
-  }, [photos, time, product]);
-  useEffect(() => {
-    const element = canvas.current;
     const render = () => {
       const context = element?.getContext('2d');
       if (element && context)
-        drawComposition(
+        drawDirected(
           context,
           decoded.current,
           photos,
           time,
-          { width: element.width, height: element.height },
+          element,
           product,
+          direction,
+          assets,
         );
     };
+    render();
     element?.addEventListener('scene-ready', render);
     return () => element?.removeEventListener('scene-ready', render);
-  }, [photos, time, product]);
+  }, [photos, time, product, assets]);
   return (
     <canvas
       className="animated-scene"
       ref={canvas}
-      width={360}
-      height={640}
+      width={size.width / 2}
+      height={size.height / 2}
       aria-label="پیش‌نمایش متحرک تصاویر محصول"
     />
   );

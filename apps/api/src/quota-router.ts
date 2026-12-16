@@ -152,6 +152,19 @@ export function createQuotaRouter(pool: Pool, sandbox = false) {
       client.release();
     }
   });
+  // A slow encoder can outlive the two-minute reservation. Only renew live jobs.
+  router.post('/renders/:id/renew', async (request, response, next) => {
+    try {
+      const result = await pool.query(
+        "UPDATE render_attempts SET expires_at = now() + interval '2 minutes' WHERE id::text = $1 AND user_id = $2 AND status = 'reserved' AND expires_at > now() RETURNING id, status",
+        [request.params.id, response.locals.userId],
+      );
+      if (result.rows[0]) response.json(result.rows[0]);
+      else response.status(409).json({ code: 'INVALID_RESERVATION' });
+    } catch (error) {
+      next(error);
+    }
+  });
   router.post('/renders/:id/complete', async (request, response, next) => {
     try {
       const result = await pool.query(

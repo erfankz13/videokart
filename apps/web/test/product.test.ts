@@ -63,7 +63,7 @@ describe('product editing', () => {
       .mockRejectedValueOnce(new Error('invalid'))
       .mockResolvedValue(image);
     const files = ['bad', 'a', 'b'].map((n) => new File([], n));
-    const result = await collectPhotos(files, 4, decode);
+    const result = await collectPhotos(files, 9, decode);
     expect(result.photos).toEqual([image]);
     expect(result.errors).toHaveLength(2);
     expect(decode).toHaveBeenCalledTimes(2);

@@ -1,5 +1,6 @@
 import type {
   AccentId,
+  Direction,
   ImageAdjustment,
   MotionVariation,
   TemplateId,
@@ -13,6 +14,9 @@ export interface ProductPhoto {
   height: number;
 }
 export interface Product {
+  direction?: Partial<Direction>;
+  soundtrackFile?: File | null;
+  logoFile?: File | null;
   photos: ProductPhoto[];
   name: string;
   promotion: string;
@@ -39,7 +43,7 @@ export function emptyProduct(): Product {
     accent: 'violet',
   };
 }
-export const MAX_PHOTOS = 5;
+export const MAX_PHOTOS = 10;
 export const LOW_RESOLUTION = 480;
 export function isLowResolution(photo: ProductPhoto) {
   return Math.min(photo.width, photo.height) < LOW_RESOLUTION;
@@ -79,8 +83,15 @@ export function move<T>(items: T[], from: number, to: number) {
 }
 export function problems(product: Product, capacity?: { maxSpecs: number }) {
   const errors: string[] = [];
-  if (!product.photos.length || product.photos.length > MAX_PHOTOS)
-    errors.push('بین یک تا پنج تصویر محصول انتخاب کنید.');
+  if (
+    !product.photos.length ||
+    product.photos.length > (product.direction?.classic ? 5 : MAX_PHOTOS)
+  )
+    errors.push(
+      product.direction?.classic
+        ? 'برای حالت دانشگاهی یک تا پنج عکس لازم است.'
+        : 'بین یک تا ده تصویر محصول انتخاب کنید.',
+    );
   if (!product.name.trim()) errors.push('نام محصول را وارد کنید.');
   if (product.priceMode === 'amount' && formatAmount(product.amount) === null)
     errors.push('قیمت را به تومان، با رقم‌های صحیح وارد کنید.');
@@ -128,14 +139,13 @@ export async function collectPhotos(
   files: File[],
   existingCount: number,
   decode = decodePhoto,
+  limit = MAX_PHOTOS,
 ) {
   const photos: ProductPhoto[] = [];
   const errors: string[] = [];
   for (const file of files) {
-    if (existingCount + photos.length >= MAX_PHOTOS) {
-      errors.push(
-        'حداکثر پنج تصویر مجاز است؛ برای افزودن تصویر جدید، یکی را حذف کنید.',
-      );
+    if (existingCount + photos.length >= limit) {
+      errors.push('حداکثر ' + fa(limit) + ' تصویر مجاز است.');
       break;
     }
     try {

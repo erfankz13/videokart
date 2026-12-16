@@ -1,14 +1,12 @@
 # VideoKart
 
-VideoKart is a Persian, mobile-first web application for creating a 9-second vertical
-advertisement from 1–5 product photos and seller-provided specifications. The
-approved browser rendering architecture uses HTML5 Canvas and MediaRecorder. Product
-media stays in the browser.
+VideoKart is a Persian product video studio. Open `/studio` to arrange product photos,
+design the composition and export a video. Studio V2 supports up to ten photos,
+music, branding and four aspect ratios. Switch to G3 for the original 9-second,
+vertical MediaRecorder workflow with up to five photos. Media stays in the browser.
 
-Increment 1 provides the Aurora landing page at `/` and a local product editor
-at `/studio`. The editor supports product photos, specifications, a static
-portrait preview and seven-day IndexedDB drafts. See [the design brief](docs/ux.md).
-The API connectivity diagnostic is available at `/diagnostics`.
+See [the V2 presentation guide](docs/v2.md) for a Windows demo without account setup,
+the rendering policy, and a repeatable checklist. The API diagnostic is at `/diagnostics`.
 
 ## Stack and workspaces
 
@@ -20,7 +18,7 @@ npm 11 or later, and the root lockfile.
 | `apps/web`           | React, TypeScript, and Vite frontend with a development API proxy                          |
 | `apps/api`           | Express 5 API, Zod environment validation, PostgreSQL 17 pool with pg, and node-pg-migrate |
 | `packages/contracts` | Shared Zod runtime schemas and TypeScript types for public API responses                   |
-| `packages/renderer`  | Independent TypeScript package for future browser rendering                                |
+| `packages/renderer`  | Independent TypeScript package for preview and browser export                              |
 | `docs`               | Engineering and local development documentation                                            |
 | `.github/workflows`  | GitHub Actions checks for pushes and pull requests                                         |
 

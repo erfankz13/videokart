@@ -11,3 +11,6 @@ export * from './timeline.js';
 export * from './composition.js';
 
 export * from './export.js';
+export * from './director.js';
+export * from './sound.js';
+export * from './encode.js';
