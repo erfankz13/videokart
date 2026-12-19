@@ -41,7 +41,7 @@ export async function encode(job: Job) {
     );
     job.onProgress?.((index + 1) / count);
   }
-  if (!d.classic && typeof VideoEncoder !== 'undefined') {
+  if (typeof VideoEncoder !== 'undefined') {
     const {
       Output,
       Mp4OutputFormat,

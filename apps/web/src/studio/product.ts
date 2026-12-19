@@ -83,15 +83,8 @@ export function move<T>(items: T[], from: number, to: number) {
 }
 export function problems(product: Product, capacity?: { maxSpecs: number }) {
   const errors: string[] = [];
-  if (
-    !product.photos.length ||
-    product.photos.length > (product.direction?.classic ? 5 : MAX_PHOTOS)
-  )
-    errors.push(
-      product.direction?.classic
-        ? 'برای حالت دانشگاهی یک تا پنج عکس لازم است.'
-        : 'بین یک تا ده تصویر محصول انتخاب کنید.',
-    );
+  if (!product.photos.length || product.photos.length > MAX_PHOTOS)
+    errors.push('بین یک تا ده تصویر محصول انتخاب کنید.');
   if (!product.name.trim()) errors.push('نام محصول را وارد کنید.');
   if (product.priceMode === 'amount' && formatAmount(product.amount) === null)
     errors.push('قیمت را به تومان، با رقم‌های صحیح وارد کنید.');

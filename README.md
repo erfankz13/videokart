@@ -2,8 +2,7 @@
 
 VideoKart is a Persian product video studio. Open `/studio` to arrange product photos,
 design the composition and export a video. Studio V2 supports up to ten photos,
-music, branding and four aspect ratios. Switch to G3 for the original 9-second,
-vertical MediaRecorder workflow with up to five photos. Media stays in the browser.
+music, branding and four aspect ratios. Media stays in the browser.
 
 See [the V2 presentation guide](docs/v2.md) for a Windows demo without account setup,
 the rendering policy, and a repeatable checklist. The API diagnostic is at `/diagnostics`.

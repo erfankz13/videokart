@@ -1,9 +1,5 @@
 import { frameImage, normalizeAdjustment } from './framing.js';
-import {
-  drawComposition,
-  resolveComposition,
-  type CompositionInput,
-} from './composition.js';
+import { resolveComposition, type CompositionInput } from './composition.js';
 import type { SceneImage } from './timeline.js';
 
 export const ratios = {
@@ -112,8 +108,7 @@ export const defaults: Direction = {
   specsAt: -1,
 };
 export function settings(input?: Partial<Direction>): Direction {
-  if (input?.classic) return { ...defaults, classic: true };
-  return { ...defaults, ...input };
+  return { ...defaults, ...input, classic: false };
 }
 export function dimensions(d: Direction) {
   const [a, b] = ratios[d.ratio];
@@ -215,7 +210,6 @@ export function drawDirected(
   d: Direction,
   assets: SceneAssets = {},
 ) {
-  if (d.classic) return drawComposition(ctx, images, photos, ms, size, input);
   const info = resolveComposition(input);
   const theme =
     d.theme >= 3

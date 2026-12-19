@@ -34,7 +34,6 @@ export function Preview({
 }) {
   const account = useExportAccount();
   const [checkout, setCheckout] = useState(false);
-  const [shopHandle, setShopHandle] = useState('');
   const [download, setDownload] = useState<{
     blob: Blob;
     extension: string;
@@ -74,9 +73,7 @@ export function Preview({
     return () => URL.revokeObjectURL(href);
   }, [download]);
   const pro =
-    d.fps === 60 ||
-    (!d.classic &&
-      (product.logoFile || d.handle || d.phone || d.shop || d.cta));
+    d.fps === 60 || product.logoFile || d.handle || d.phone || d.shop || d.cta;
   const basic = d.resolution === 1080 || d.theme >= 3 || d.music === 4;
   const locked = demo
     ? ''
@@ -96,12 +93,11 @@ export function Preview({
       !demo && account.plan === 'free'
         ? ('free-placeholder' as const)
         : ('none' as const),
-    shopHandle:
-      demo || account.plan === 'pro' ? (d.classic ? shopHandle : d.handle) : '',
+    shopHandle: demo || account.plan === 'pro' ? d.handle : '',
   };
   useEffect(() => {
     seek(0);
-  }, [duration, d.classic, product.photos.map((p) => p.id).join('|')]);
+  }, [duration, product.photos.map((p) => p.id).join('|')]);
   useEffect(() => {
     if (!photo) return;
     const i = product.photos.findIndex((p) => p.id === photo.id);
@@ -125,7 +121,7 @@ export function Preview({
         ? { attemptId: undefined, watermark: 'none' as const }
         : await account.reserve();
       attemptId = reservation.attemptId;
-      if (attemptId && !d.classic) {
+      if (attemptId) {
         const id = attemptId;
         renewal = window.setInterval(() => {
           void account.renew(id).catch(() => undefined);
@@ -452,17 +448,6 @@ export function Preview({
                       ارتقا، تمدید و تاریخچه پرداخت
                     </button>
                   )}
-                  {d.classic && account.plan === 'pro' && (
-                    <label>
-                      شناسه فروشگاه روی ویدیو
-                      <input
-                        dir="ltr"
-                        value={shopHandle}
-                        maxLength={24}
-                        onChange={(event) => setShopHandle(event.target.value)}
-                      />
-                    </label>
-                  )}
                   <p role="status">
                     سهمیهٔ باقی‌مانده:{' '}
                     {account.remaining.toLocaleString('fa-IR')}
@@ -473,7 +458,6 @@ export function Preview({
                     disabled={exporting || account.busy}
                     onClick={() => {
                       setDownload(undefined);
-                      setShopHandle('');
                       void account.signOut();
                     }}
                   >

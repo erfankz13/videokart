@@ -11,23 +11,15 @@ import {
 } from '../src/index.js';
 
 describe('studio director', () => {
-  it('isolates the G3 preset without mutating saved V2 preferences', () => {
-    const saved = {
+  it('opens legacy drafts in V2 while retaining saved preferences', () => {
+    const d = settings({
       classic: true,
       seconds: 60,
       ratio: '16:9',
       resolution: 1080,
-      fps: 60,
-      music: 3,
-      story: true,
-    } as const;
-    const d = settings(saved);
-    expect(d).toMatchObject({ seconds: 9, fps: 30, music: 0, story: false });
-    expect(dimensions(d)).toEqual({ width: 720, height: 1280 });
-    expect(dimensions(settings({ ...saved, classic: false }))).toEqual({
-      width: 1920,
-      height: 1080,
     });
+    expect(d).toMatchObject({ classic: false, seconds: 60 });
+    expect(dimensions(d)).toEqual({ width: 1920, height: 1080 });
   });
   it.each([
     ['9:16', 1080, 1920],

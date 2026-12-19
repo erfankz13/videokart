@@ -388,7 +388,6 @@ export function DirectorControls(props: EditProps) {
 }
 export function OutputControls(props: EditProps) {
   const { d, patch, choice } = useDirection(props);
-  if (d.classic) return <p>استاندارد G3 · ۷۲۰ × ۱۲۸۰ · ۳۰ فریم · ۹ ثانیه</p>;
   return (
     <div className="director vk-fields">
       <label>

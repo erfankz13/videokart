@@ -7,7 +7,7 @@ export function useMedia(product: Product, d: Direction) {
   const [logo, setLogo] = useState<HTMLImageElement>();
   const [logoError, setLogoError] = useState('');
   const [audioError, setAudioError] = useState('');
-  const file = d.classic ? null : product.logoFile;
+  const file = product.logoFile;
   useEffect(() => {
     let active = true;
     setAudio(undefined);

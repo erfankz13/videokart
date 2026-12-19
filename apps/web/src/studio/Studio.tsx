@@ -105,23 +105,6 @@ export default function Studio() {
             </div>
             <h1>استودیوی ساخت ویدیو</h1>
           </div>
-          <div className="vk-mode" role="group" aria-label="نسخهٔ استودیو">
-            {[false, true].map((classic) => (
-              <button
-                type="button"
-                key={String(classic)}
-                disabled={
-                  loading || busy || (classic && product.photos.length > 5)
-                }
-                aria-pressed={Boolean(product.direction?.classic) === classic}
-                onClick={() =>
-                  change({ direction: { ...product.direction, classic } })
-                }
-              >
-                {classic ? 'استاندارد G3' : 'استودیو V2'}
-              </button>
-            ))}
-          </div>
         </div>
         <nav className="studio-navigation" aria-label="مراحل ساخت ویدیو">
           <ol>
@@ -167,7 +150,7 @@ export default function Studio() {
             </div>
             <fieldset disabled={loading || pending}>
               <PhotoPicker
-                limit={product.direction?.classic ? 5 : 10}
+                limit={10}
                 key={pickerVersion}
                 photos={product.photos}
                 change={(photos) => change({ photos })}
@@ -294,9 +277,7 @@ export default function Studio() {
             </div>
             <fieldset disabled={loading || busy || pending}>
               <TemplateControls product={product} change={change} />
-              {!product.direction?.classic && (
-                <DirectorControls product={product} change={change} />
-              )}
+              <DirectorControls product={product} change={change} />
               {product.photos.length > 0 && <h3>قاب‌بندی تصاویر</h3>}
               <FramingControls
                 photos={product.photos}
