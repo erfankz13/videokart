@@ -29,7 +29,7 @@ export async function accountRequest<T>(
   return result as T;
 }
 
-export function useExportAccount() {
+export function useExportAccount(disabled = false) {
   const [remaining, setRemaining] = useState<number | null>(null);
   const [plan, setPlan] = useState('free');
   const [expiry, setExpiry] = useState<string | null>(null);
@@ -38,6 +38,7 @@ export function useExportAccount() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const refresh = useCallback(async () => {
+    if (disabled) return;
     try {
       const { entitlement, sandbox } = await accountRequest<{
         entitlement: {
@@ -55,7 +56,7 @@ export function useExportAccount() {
     } catch {
       setRemaining(null);
     }
-  }, []);
+  }, [disabled]);
   useEffect(() => {
     void refresh();
   }, [refresh]);

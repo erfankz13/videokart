@@ -32,7 +32,8 @@ export function Preview({
   onEditProduct: () => void;
   onBack: () => void;
 }) {
-  const account = useExportAccount();
+  const hostedDemo = import.meta.env.MODE === 'cloudflare';
+  const account = useExportAccount(hostedDemo);
   const [checkout, setCheckout] = useState(false);
   const [download, setDownload] = useState<{
     blob: Blob;
@@ -50,13 +51,13 @@ export function Preview({
   const starts = cuts(product.photos.length, d, assets.beats);
   const [demoAvailable, setDemoAvailable] = useState(false);
   const [normal, setNormal] = useState(false);
-  const demo = demoAvailable && !normal;
+  const demo = hostedDemo || (demoAvailable && !normal);
   const [url, setUrl] = useState('');
   const [eta, setEta] = useState(0);
   const abort = useRef<AbortController | null>(null);
   const [finishing, setFinishing] = useState(false);
   useEffect(() => {
-    if (['localhost', '127.0.0.1'].includes(location.hostname))
+    if (!hostedDemo && ['localhost', '127.0.0.1'].includes(location.hostname))
       void fetch('/api/v1/presentation')
         .then((r) => r.json())
         .then((data) => setDemoAvailable(data.enabled === true))
@@ -385,7 +386,7 @@ export function Preview({
           <fieldset disabled={exporting}>
             <OutputControls product={product} change={change} />
           </fieldset>
-          {demoAvailable && (
+          {demoAvailable && !hostedDemo && (
             <label className="vk-demo">
               <input
                 type="checkbox"
