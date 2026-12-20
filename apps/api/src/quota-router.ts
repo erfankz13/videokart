@@ -79,10 +79,11 @@ export function createQuotaRouter(pool: Pool, sandbox = false) {
       await client.query('BEGIN');
       const entitlement = await client.query<{
         id: string;
+        plan: string;
         allowance: number;
         used: number;
       }>(
-        'SELECT id, allowance, used FROM entitlements WHERE user_id = $1 FOR UPDATE',
+        'SELECT id, plan, allowance, used FROM entitlements WHERE user_id = $1 FOR UPDATE',
         [response.locals.userId],
       );
       const paid = await activePeriod(client, response.locals.userId);
@@ -143,7 +144,7 @@ export function createQuotaRouter(pool: Pool, sandbox = false) {
       response.status(201).json({
         attemptId,
         status: 'reserved',
-        watermark: paid ? 'none' : 'free-placeholder',
+        watermark: paid || row.plan !== 'free' ? 'none' : 'free-placeholder',
       });
     } catch (error) {
       await client.query('ROLLBACK').catch(() => undefined);
