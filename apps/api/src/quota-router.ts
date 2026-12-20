@@ -120,10 +120,16 @@ export function createQuotaRouter(pool: Pool, sandbox = false) {
         });
         return;
       }
-      const row = entitlement.rows[0];
+      let row = entitlement.rows[0];
+      if (row?.expires_at !== null && row && new Date(row.expires_at).getTime() <= Date.now()) {
+        await client.query(
+          "UPDATE entitlements SET plan = 'free', allowance = 1, used = 0, expires_at = NULL, updated_at = now() WHERE id = $1",
+          [row.id],
+        );
+        row = { ...row, plan: 'free', allowance: 1, used: 0, expires_at: null };
+      }
       if (
         !row ||
-        (row.expires_at !== null && new Date(row.expires_at).getTime() <= Date.now()) ||
         (paid
           ? paid.used >= paid.allowance
           : row.used - reclaimed >= row.allowance)
