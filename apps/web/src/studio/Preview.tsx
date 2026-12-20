@@ -558,7 +558,11 @@ export function Preview({
             <Modal title="پرداخت آزمایشی" onClose={() => setCheckout(false)}>
               <SandboxCheckout
                 onChange={account.refresh}
-                initialPlan={requestedPlan === 'basic' || requestedPlan === 'pro' ? requestedPlan : undefined}
+                initialPlan={
+                  requestedPlan === 'basic' || requestedPlan === 'pro'
+                    ? requestedPlan
+                    : undefined
+                }
               />
             </Modal>
           )}
