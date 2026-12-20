@@ -23,7 +23,8 @@
     "format:check": "prettier --check .",
     "test": "npm run build:packages && vitest run",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run build",
-    "db:migrate": "npm run db:migrate -w @videokart/api"
+    "db:migrate": "npm run db:migrate -w @videokart/api",
+    "start": "npm run start -w @videokart/api"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
