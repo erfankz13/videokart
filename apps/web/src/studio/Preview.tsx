@@ -34,7 +34,9 @@ export function Preview({
 }) {
   const account = useExportAccount();
   const [checkout, setCheckout] = useState(false);
-  const requestedPlan = new URLSearchParams(location.search).get('plan');
+  const planParam = new URLSearchParams(location.search).get('plan');
+  const initialPlan: 'basic' | 'pro' | undefined =
+    planParam === 'basic' || planParam === 'pro' ? planParam : undefined;
   const checkoutAutoOpened = useRef(false);
   const [download, setDownload] = useState<{
     blob: Blob;
@@ -61,12 +63,12 @@ export function Preview({
       !checkoutAutoOpened.current &&
       account.remaining !== null &&
       account.sandbox &&
-      (requestedPlan === 'basic' || requestedPlan === 'pro')
+      initialPlan
     ) {
       checkoutAutoOpened.current = true;
       setCheckout(true);
     }
-  }, [account.remaining, account.sandbox, requestedPlan]);
+  }, [account.remaining, account.sandbox, initialPlan]);
   const [finishing, setFinishing] = useState(false);
   useEffect(() => {
     if (['localhost', '127.0.0.1'].includes(location.hostname))
@@ -432,7 +434,7 @@ export function Preview({
                       dir="ltr"
                       autoComplete="one-time-code"
                       required
-                      minLength={8}
+                      minLength={16}
                       maxLength={128}
                       value={account.demoCode}
                       onChange={(event) =>
@@ -558,11 +560,7 @@ export function Preview({
             <Modal title="پرداخت آزمایشی" onClose={() => setCheckout(false)}>
               <SandboxCheckout
                 onChange={account.refresh}
-                initialPlan={
-                  requestedPlan === 'basic' || requestedPlan === 'pro'
-                    ? requestedPlan
-                    : undefined
-                }
+                {...(initialPlan ? { initialPlan } : {})}
               />
             </Modal>
           )}
