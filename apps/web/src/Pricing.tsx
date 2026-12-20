@@ -10,7 +10,7 @@ const plans = [
     allowance: '۱ ویدیو',
     features: ['ساخت یک ویدیوی محصول', 'قالب‌های پایه', 'پیش‌نمایش و خروجی روی دستگاه'],
     action: 'شروع رایگان',
-    href: '/studio',
+    href: '/studio?stage=output',
     featured: false,
   },
   {
@@ -21,7 +21,7 @@ const plans = [
     allowance: '۳۰ ویدیو',
     features: ['بدون واترمارک', 'قالب‌های Tech، Industrial و Minimal', 'خروجی HD با ۳۰ فریم بر ثانیه', '۳۰ روز اعتبار اشتراک'],
     action: 'انتخاب Basic',
-    href: '/studio',
+    href: '/studio?stage=output',
     featured: false,
   },
   {
@@ -32,7 +32,7 @@ const plans = [
     allowance: '۱۰۰ ویدیو',
     features: ['تمام امکانات Basic', 'برندینگ اختصاصی فروشگاه', 'سهمیه بیشتر تولید ویدیو', '۳۰ روز اعتبار اشتراک'],
     action: 'انتخاب Pro',
-    href: '/studio',
+    href: '/studio?stage=output',
     featured: true,
   },
 ];
