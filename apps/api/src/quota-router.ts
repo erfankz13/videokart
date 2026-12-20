@@ -57,7 +57,7 @@ export function createQuotaRouter(pool: Pool, sandbox = false) {
         `SELECT plan, allowance, expires_at, GREATEST(used - (
           SELECT count(*)::int FROM render_attempts
           WHERE user_id = $1 AND period_id IS NULL AND status = 'reserved' AND expires_at <= now()
-        ), 0) AS used FROM entitlements WHERE user_id = $1`,
+        ), 0) AS used FROM entitlements WHERE user_id = $1 AND (expires_at IS NULL OR expires_at > now())`,
         [response.locals.userId],
       );
       response.json({
@@ -82,8 +82,9 @@ export function createQuotaRouter(pool: Pool, sandbox = false) {
         plan: string;
         allowance: number;
         used: number;
+        expires_at: Date | null;
       }>(
-        'SELECT id, plan, allowance, used FROM entitlements WHERE user_id = $1 FOR UPDATE',
+        'SELECT id, plan, allowance, used, expires_at FROM entitlements WHERE user_id = $1 FOR UPDATE',
         [response.locals.userId],
       );
       const paid = await activePeriod(client, response.locals.userId);
@@ -115,13 +116,14 @@ export function createQuotaRouter(pool: Pool, sandbox = false) {
         response.json({
           attemptId: existing.rows[0].id,
           status: existing.rows[0].status,
-          watermark: existing.rows[0].period_id ? 'none' : 'free-placeholder',
+          watermark: existing.rows[0].period_id || entitlement.rows[0]?.plan !== 'free' ? 'none' : 'free-placeholder',
         });
         return;
       }
       const row = entitlement.rows[0];
       if (
         !row ||
+        (row.expires_at !== null && new Date(row.expires_at).getTime() <= Date.now()) ||
         (paid
           ? paid.used >= paid.allowance
           : row.used - reclaimed >= row.allowance)
