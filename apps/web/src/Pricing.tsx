@@ -14,7 +14,7 @@ const plans = [
       'پیش‌نمایش و خروجی روی دستگاه',
     ],
     action: 'شروع رایگان',
-    href: '/studio?stage=output&plan=basic',
+    href: '/studio',
     featured: false,
   },
   {
@@ -30,7 +30,7 @@ const plans = [
       '۳۰ روز اعتبار اشتراک',
     ],
     action: 'انتخاب Basic',
-    href: '/studio?stage=output',
+    href: '/studio?stage=output&plan=basic',
     featured: false,
   },
   {
