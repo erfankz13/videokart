@@ -5,7 +5,10 @@ import type { Pool } from 'pg';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createAuthRouter } from '../src/auth-router.ts';
 
+let serverSequence = 1;
+
 async function serverFor(pool: Pool) {
+  const clientIp = `198.51.100.${serverSequence++}`;
   const app = express();
   app.set('trust proxy', 1);
   app.use(express.json());
@@ -20,7 +23,10 @@ async function serverFor(pool: Pool) {
     post: (path: string, body: object) =>
       fetch(`http://127.0.0.1:${port}/api/v1${path}`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: {
+          'content-type': 'application/json',
+          'x-forwarded-for': clientIp,
+        },
         body: JSON.stringify(body),
       }),
     close: () =>
