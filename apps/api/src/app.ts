@@ -24,6 +24,9 @@ export function createApp(
   development = false,
   webRoot?: string,
   demo = false,
+  sandboxEnabled = false,
+  demoCode?: string,
+  demoPhone?: string,
 ) {
   const app = express();
   app.disable('x-powered-by');
@@ -33,8 +36,8 @@ export function createApp(
   });
   if (pool) {
     app.use(express.json({ limit: '8kb' }));
-    app.use(API_V1_PATH, createAuthRouter(pool, development));
-    app.use(API_V1_PATH, createQuotaRouter(pool, development));
+    app.use(API_V1_PATH, createAuthRouter(pool, development, demoCode, demoPhone));
+    app.use(API_V1_PATH, createQuotaRouter(pool, sandboxEnabled));
   }
   if (webRoot) {
     app.get(['/', '/studio', '/diagnostics'], (_request, response) => {
