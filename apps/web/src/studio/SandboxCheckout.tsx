@@ -63,7 +63,9 @@ export function SandboxCheckout({
     )
       .then(setOrder)
       .catch((error: unknown) =>
-        setMessage(error instanceof Error ? error.message : 'عملیات انجام نشد.'),
+        setMessage(
+          error instanceof Error ? error.message : 'عملیات انجام نشد.',
+        ),
       )
       .finally(() => {
         lock.current = false;
