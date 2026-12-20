@@ -30,6 +30,7 @@ export function createApp(
 ) {
   const app = express();
   app.disable('x-powered-by');
+  app.set('trust proxy', 1);
   app.use(API_V1_PATH, createStatusRouter(checkDatabase));
   app.get(API_V1_PATH + '/presentation', (_req, res) => {
     res.set('Cache-Control', 'no-store').json({ enabled: demo });
