@@ -66,7 +66,9 @@ describe('instructor demo authentication', () => {
       });
       expect(response.status).toBe(401);
     }
-    const limited = await server.post('/auth/demo/login', { code: 'wrong-code' });
+    const limited = await server.post('/auth/demo/login', {
+      code: 'wrong-code',
+    });
     expect(limited.status).toBe(429);
     expect(await limited.json()).toEqual({ code: 'DEMO_LOGIN_RATE_LIMITED' });
     expect(query).not.toHaveBeenCalled();

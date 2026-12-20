@@ -57,10 +57,9 @@ export function SandboxCheckout({
     initialStarted.current = true;
     lock.current = true;
     setBusy(true);
-    void accountRequest<{ id: string; amount: number }>(
-      '/account/checkout',
-      { plan: initialPlan },
-    )
+    void accountRequest<{ id: string; amount: number }>('/account/checkout', {
+      plan: initialPlan,
+    })
       .then(setOrder)
       .catch((error: unknown) =>
         setMessage(
