@@ -55,14 +55,20 @@ export function SandboxCheckout({
   useEffect(() => {
     if (!initialPlan || initialStarted.current) return;
     initialStarted.current = true;
-    void run(async () => {
-      setOrder(
-        await accountRequest<{ id: string; amount: number }>(
-          '/account/checkout',
-          { plan: initialPlan },
-        ),
-      );
-    });
+    lock.current = true;
+    setBusy(true);
+    void accountRequest<{ id: string; amount: number }>(
+      '/account/checkout',
+      { plan: initialPlan },
+    )
+      .then(setOrder)
+      .catch((error: unknown) =>
+        setMessage(error instanceof Error ? error.message : 'عملیات انجام نشد.'),
+      )
+      .finally(() => {
+        lock.current = false;
+        setBusy(false);
+      });
   }, [initialPlan]);
 
   return (
