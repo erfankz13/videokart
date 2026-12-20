@@ -19,14 +19,17 @@ type Payment = {
 
 export function SandboxCheckout({
   onChange,
+  initialPlan,
 }: {
   onChange: () => Promise<void>;
+  initialPlan?: keyof typeof names;
 }) {
   const [history, setHistory] = useState<Payment[]>([]);
   const [order, setOrder] = useState<{ id: string; amount: number }>();
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
+  const initialStarted = useRef(false);
   const refresh = useCallback(async () => {
     setHistory(await accountRequest<Payment[]>('/account/payments'));
   }, []);
@@ -49,6 +52,18 @@ export function SandboxCheckout({
       setBusy(false);
     }
   }
+  useEffect(() => {
+    if (!initialPlan || initialStarted.current) return;
+    initialStarted.current = true;
+    void run(async () => {
+      setOrder(
+        await accountRequest<{ id: string; amount: number }>(
+          '/account/checkout',
+          { plan: initialPlan },
+        ),
+      );
+    });
+  }, [initialPlan]);
 
   return (
     <div>
