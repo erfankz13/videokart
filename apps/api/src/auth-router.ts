@@ -1,9 +1,15 @@
-import { createHash, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
+import {
+  createHash,
+  randomInt,
+  randomUUID,
+  timingSafeEqual,
+} from 'node:crypto';
 import { Router } from 'express';
 import type { Pool } from 'pg';
 
 const cookieName = 'vk_session';
-const hash = (value: string) => createHash('sha256').update(value).digest('hex');
+const hash = (value: string) =>
+  createHash('sha256').update(value).digest('hex');
 const normalizePhone = (value: unknown) =>
   typeof value === 'string' ? value.replace(/[\s()-]/g, '') : '';
 const demoAttempts = new Map<string, { count: number; resetAt: number }>();
@@ -32,7 +38,11 @@ export function createAuthRouter(
     next();
   });
 
-  async function createSession(userId: string, request: import('express').Request, response: import('express').Response) {
+  async function createSession(
+    userId: string,
+    request: import('express').Request,
+    response: import('express').Response,
+  ) {
     const token = randomUUID() + randomUUID();
     await pool.query(
       "INSERT INTO sessions (id, user_id, token_hash, expires_at) VALUES ($1, $2, $3, now() + interval '30 days')",
@@ -55,10 +65,18 @@ export function createAuthRouter(
         response.status(429).json({ code: 'DEMO_LOGIN_RATE_LIMITED' });
         return;
       }
-      const supplied = typeof request.body?.code === 'string' ? request.body.code : '';
-      if (!demoCode || !demoPhone || !/^\d{10,15}$/.test(demoPhone) ||
-          supplied.length > 128 ||
-          !timingSafeEqual(Buffer.from(hash(supplied)), Buffer.from(hash(demoCode)))) {
+      const supplied =
+        typeof request.body?.code === 'string' ? request.body.code : '';
+      if (
+        !demoCode ||
+        !demoPhone ||
+        !/^\d{10,15}$/.test(demoPhone) ||
+        supplied.length > 128 ||
+        !timingSafeEqual(
+          Buffer.from(hash(supplied)),
+          Buffer.from(hash(demoCode)),
+        )
+      ) {
         response.status(401).json({ code: 'INVALID_DEMO_CODE' });
         return;
       }
@@ -115,9 +133,17 @@ export function createAuthRouter(
 
   router.post('/auth/otp/verify', async (request, response, next) => {
     try {
-      const challengeId = typeof request.body?.challengeId === 'string' ? request.body.challengeId : '';
-      const code = typeof request.body?.code === 'string' ? request.body.code : '';
-      if (!development || !/^[0-9a-f-]{36}$/i.test(challengeId) || !/^\d{6}$/.test(code)) {
+      const challengeId =
+        typeof request.body?.challengeId === 'string'
+          ? request.body.challengeId
+          : '';
+      const code =
+        typeof request.body?.code === 'string' ? request.body.code : '';
+      if (
+        !development ||
+        !/^[0-9a-f-]{36}$/i.test(challengeId) ||
+        !/^\d{6}$/.test(code)
+      ) {
         response.status(401).json({ code: 'INVALID_OTP' });
         return;
       }
@@ -141,13 +167,19 @@ export function createAuthRouter(
 
   router.post('/auth/logout', async (request, response, next) => {
     try {
-      const token = request.headers.cookie?.match(new RegExp(cookieName + '=([^;]+)'))?.[1];
-      if (token) await pool.query(
-        'UPDATE sessions SET revoked_at = now() WHERE token_hash = $1',
-        [hash(token)],
-      );
+      const token = request.headers.cookie?.match(
+        new RegExp(cookieName + '=([^;]+)'),
+      )?.[1];
+      if (token)
+        await pool.query(
+          'UPDATE sessions SET revoked_at = now() WHERE token_hash = $1',
+          [hash(token)],
+        );
       response.clearCookie(cookieName, {
-        httpOnly: true, sameSite: 'lax', secure: request.secure, path: '/',
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: request.secure,
+        path: '/',
       });
       response.status(204).end();
     } catch (error) {

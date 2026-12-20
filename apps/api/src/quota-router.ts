@@ -116,12 +116,19 @@ export function createQuotaRouter(pool: Pool, sandbox = false) {
         response.json({
           attemptId: existing.rows[0].id,
           status: existing.rows[0].status,
-          watermark: existing.rows[0].period_id || entitlement.rows[0]?.plan !== 'free' ? 'none' : 'free-placeholder',
+          watermark:
+            existing.rows[0].period_id || entitlement.rows[0]?.plan !== 'free'
+              ? 'none'
+              : 'free-placeholder',
         });
         return;
       }
       let row = entitlement.rows[0];
-      if (row?.expires_at !== null && row && new Date(row.expires_at).getTime() <= Date.now()) {
+      if (
+        row?.expires_at !== null &&
+        row &&
+        new Date(row.expires_at).getTime() <= Date.now()
+      ) {
         await client.query(
           "UPDATE entitlements SET plan = 'free', allowance = 1, used = 0, expires_at = NULL, updated_at = now() WHERE id = $1",
           [row.id],

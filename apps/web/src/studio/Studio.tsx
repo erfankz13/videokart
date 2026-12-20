@@ -52,7 +52,11 @@ export default function Studio() {
   const [pending, setPending] = useState(false);
   const [deleted, setDeleted] = useState(false);
   const [pickerVersion, setPickerVersion] = useState(0);
-  const [stage, setStage] = useState(() => new URLSearchParams(window.location.search).get('stage') === 'output' ? 2 : 0);
+  const [stage, setStage] = useState(() =>
+    new URLSearchParams(window.location.search).get('stage') === 'output'
+      ? 2
+      : 0,
+  );
   function navigate(next: number) {
     setStage(next);
     requestAnimationFrame(() => {

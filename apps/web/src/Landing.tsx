@@ -21,7 +21,9 @@ export default function Landing() {
               <a className="primary" href="/studio">
                 ساخت اولین ویدیو <ArrowLeft />
               </a>
-              <a className="landing-pricing-link" href="/pricing">مشاهده پلن‌ها و قیمت‌ها</a>
+              <a className="landing-pricing-link" href="/pricing">
+                مشاهده پلن‌ها و قیمت‌ها
+              </a>
             </div>
           </div>
           <div className="card-fan" aria-label="نمونه تصاویر محصول">

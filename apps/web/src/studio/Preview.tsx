@@ -422,10 +422,15 @@ export function Preview({
                       minLength={8}
                       maxLength={128}
                       value={account.demoCode}
-                      onChange={(event) => account.setDemoCode(event.target.value)}
+                      onChange={(event) =>
+                        account.setDemoCode(event.target.value)
+                      }
                     />
                   </label>
-                  <button type="submit" disabled={account.busy || !account.demoCode}>
+                  <button
+                    type="submit"
+                    disabled={account.busy || !account.demoCode}
+                  >
                     ورود به حساب نمایشی استاد
                   </button>
                 </form>

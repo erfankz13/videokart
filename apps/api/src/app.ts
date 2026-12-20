@@ -37,7 +37,10 @@ export function createApp(
   });
   if (pool) {
     app.use(express.json({ limit: '8kb' }));
-    app.use(API_V1_PATH, createAuthRouter(pool, development, demoCode, demoPhone));
+    app.use(
+      API_V1_PATH,
+      createAuthRouter(pool, development, demoCode, demoPhone),
+    );
     app.use(API_V1_PATH, createQuotaRouter(pool, sandboxEnabled));
   }
   if (webRoot) {
