@@ -44,10 +44,14 @@ export function createApp(
     app.use(API_V1_PATH, createQuotaRouter(pool, sandboxEnabled));
   }
   if (webRoot) {
-    app.get(['/', '/studio', '/diagnostics'], (_request, response) => {
-      response.set('Cache-Control', 'no-cache');
-      response.sendFile('index.html', { root: webRoot });
-    });
+    // Serve the SPA shell for every client-side route, including /pricing.
+    app.get(
+      ['/', '/studio', '/diagnostics', '/pricing'],
+      (_request, response) => {
+        response.set('Cache-Control', 'no-cache');
+        response.sendFile('index.html', { root: webRoot });
+      },
+    );
     app.use(
       '/assets',
       express.static(join(webRoot, 'assets'), {
