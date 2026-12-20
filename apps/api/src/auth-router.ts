@@ -5,7 +5,7 @@ import type { Pool } from 'pg';
 const cookieName = 'vk_session';
 const hash = (value: string) => createHash('sha256').update(value).digest('hex');
 const normalizePhone = (value: unknown) =>
-  typeof value === 'string' ? value.replace(/[\\s()-]/g, '') : '';
+  typeof value === 'string' ? value.replace(/[\s()-]/g, '') : '';
 const demoAttempts = new Map<string, { count: number; resetAt: number }>();
 
 function allowedDemoAttempt(key: string) {
@@ -56,7 +56,7 @@ export function createAuthRouter(
         return;
       }
       const supplied = typeof request.body?.code === 'string' ? request.body.code : '';
-      if (!demoCode || !demoPhone || !/^\\d{10,15}$/.test(demoPhone) ||
+      if (!demoCode || !demoPhone || !/^\d{10,15}$/.test(demoPhone) ||
           supplied.length > 128 ||
           !timingSafeEqual(Buffer.from(hash(supplied)), Buffer.from(hash(demoCode)))) {
         response.status(401).json({ code: 'INVALID_DEMO_CODE' });
@@ -84,7 +84,7 @@ export function createAuthRouter(
         return;
       }
       const phone = normalizePhone(request.body?.phone);
-      if (!/^\\+?\\d{10,15}$/.test(phone)) {
+      if (!/^\+?\d{10,15}$/.test(phone)) {
         response.status(400).json({ code: 'INVALID_PHONE' });
         return;
       }
@@ -113,7 +113,7 @@ export function createAuthRouter(
     try {
       const challengeId = typeof request.body?.challengeId === 'string' ? request.body.challengeId : '';
       const code = typeof request.body?.code === 'string' ? request.body.code : '';
-      if (!development || !/^[0-9a-f-]{36}$/i.test(challengeId) || !/^\\d{6}$/.test(code)) {
+      if (!development || !/^[0-9a-f-]{36}$/i.test(challengeId) || !/^\d{6}$/.test(code)) {
         response.status(401).json({ code: 'INVALID_OTP' });
         return;
       }
