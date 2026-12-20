@@ -55,7 +55,9 @@ describe('instructor demo authentication', () => {
     const server = await serverFor({ query } as unknown as Pool);
     close = server.close;
     for (let attempt = 0; attempt < 5; attempt += 1) {
-      const response = await server.post('/auth/demo/login', { code: 'wrong-code' });
+      const response = await server.post('/auth/demo/login', {
+        code: 'wrong-code',
+      });
       expect(response.status).toBe(401);
     }
     const limited = await server.post('/auth/demo/login', { code: 'wrong-code' });
@@ -87,7 +89,9 @@ describe('instructor demo authentication', () => {
       expect.stringContaining('INSERT INTO entitlements'),
       expect.arrayContaining(['demo-user-id']),
     );
-    const entitlementInsert = query.mock.calls.find(([sql]) => String(sql).includes('INSERT INTO entitlements'))?.[0];
+    const entitlementInsert = query.mock.calls.find(([sql]) =>
+      String(sql).includes('INSERT INTO entitlements'),
+    )?.[0];
     expect(entitlementInsert).toContain('ON CONFLICT (user_id) DO NOTHING');
   });
 });
