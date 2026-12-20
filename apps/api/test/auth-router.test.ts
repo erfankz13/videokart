@@ -50,6 +50,20 @@ describe('instructor demo authentication', () => {
     expect(query).not.toHaveBeenCalled();
   });
 
+  it('rate-limits repeated incorrect demo codes', async () => {
+    const query = vi.fn();
+    const server = await serverFor({ query } as unknown as Pool);
+    close = server.close;
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const response = await server.post('/auth/demo/login', { code: 'wrong-code' });
+      expect(response.status).toBe(401);
+    }
+    const limited = await server.post('/auth/demo/login', { code: 'wrong-code' });
+    expect(limited.status).toBe(429);
+    expect(await limited.json()).toEqual({ code: 'DEMO_LOGIN_RATE_LIMITED' });
+    expect(query).not.toHaveBeenCalled();
+  });
+
   it('creates a Pro demo session without returning the secret or OTP', async () => {
     const query = vi.fn(async (sql: string) => {
       if (sql.includes('INSERT INTO users'))
@@ -73,5 +87,7 @@ describe('instructor demo authentication', () => {
       expect.stringContaining('INSERT INTO entitlements'),
       expect.arrayContaining(['demo-user-id']),
     );
+    const entitlementInsert = query.mock.calls.find(([sql]) => String(sql).includes('INSERT INTO entitlements'))?.[0];
+    expect(entitlementInsert).toContain('ON CONFLICT (user_id) DO NOTHING');
   });
 });
