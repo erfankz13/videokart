@@ -63,10 +63,14 @@ export function createAuthRouter(
         return;
       }
       const user = await pool.query<{ id: string }>(
-        'INSERT INTO users (id, phone) VALUES ($1, $2) ON CONFLICT (phone) DO UPDATE SET phone = EXCLUDED.phone RETURNING id',
+        'INSERT INTO users (id, phone, is_demo) VALUES ($1, $2, true) ON CONFLICT (phone) DO UPDATE SET phone = EXCLUDED.phone WHERE users.is_demo = true RETURNING id',
         [randomUUID(), demoPhone],
       );
-      const userId = user.rows[0]!.id;
+      if (!user.rows[0]) {
+        response.status(409).json({ code: 'DEMO_ACCOUNT_CONFLICT' });
+        return;
+      }
+      const userId = user.rows[0].id;
       await pool.query(
         "INSERT INTO entitlements (id, user_id, plan, allowance, used, expires_at) VALUES ($1, $2, 'pro', 200, 0, now() + interval '90 days') ON CONFLICT (user_id) DO UPDATE SET plan = 'pro', allowance = 200, expires_at = now() + interval '90 days', updated_at = now() WHERE entitlements.plan = 'free' AND entitlements.used = 0",
         [randomUUID(), userId],
