@@ -43,6 +43,6 @@ describe('subscription pricing page', () => {
       links
         .find((link) => link.textContent?.includes('انتخاب Pro'))
         ?.getAttribute('href'),
-    ).toBe('/studio?stage=output');
+    ).toBe('/studio?stage=output&plan=pro');
   });
 });
