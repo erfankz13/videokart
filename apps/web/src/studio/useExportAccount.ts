@@ -7,6 +7,8 @@ const messages: Record<string, string> = {
     'اعتبار رزرو پایان یافت. وضعیت سهمیه را بررسی و دوباره تلاش کنید.',
   INVALID_PHONE: 'شماره موبایل معتبر وارد کنید.',
   OTP_UNAVAILABLE: 'ورود آزمایشی در این محیط فعال نیست.',
+  INVALID_DEMO_CODE: 'کد ورود ارائه نامعتبر است.',
+  DEMO_LOGIN_RATE_LIMITED: 'تعداد تلاش‌ها زیاد است. کمی بعد دوباره امتحان کنید.',
 };
 
 export async function accountRequest<T>(
@@ -35,6 +37,7 @@ export function useExportAccount() {
   const [expiry, setExpiry] = useState<string | null>(null);
   const [sandbox, setSandbox] = useState(false);
   const [phone, setPhone] = useState('');
+  const [demoCode, setDemoCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const refresh = useCallback(async () => {
@@ -80,9 +83,16 @@ export function useExportAccount() {
     sandbox,
     phone,
     setPhone,
+    demoCode,
+    setDemoCode,
     busy,
     error,
     refresh,
+    signInDemo: () =>
+      changeSession(async () => {
+        await accountRequest('/auth/demo/login', { code: demoCode });
+        setDemoCode('');
+      }),
     signIn: () =>
       changeSession(async () => {
         const { challengeId, developmentCode } = await accountRequest<{
