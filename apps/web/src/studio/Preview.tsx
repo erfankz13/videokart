@@ -409,21 +409,24 @@ export function Preview({
                 <form
                   onSubmit={(event) => {
                     event.preventDefault();
-                    void account.signIn();
+                    void account.signInDemo();
                   }}
                 >
                   <label>
-                    شماره موبایل آزمایشی
+                    کد محرمانهٔ ورود ارائه
                     <input
-                      type="tel"
+                      type="password"
                       dir="ltr"
+                      autoComplete="one-time-code"
                       required
-                      value={account.phone}
-                      onChange={(event) => account.setPhone(event.target.value)}
+                      minLength={8}
+                      maxLength={128}
+                      value={account.demoCode}
+                      onChange={(event) => account.setDemoCode(event.target.value)}
                     />
                   </label>
-                  <button type="submit" disabled={account.busy}>
-                    ورود آزمایشی
+                  <button type="submit" disabled={account.busy || !account.demoCode}>
+                    ورود به حساب نمایشی استاد
                   </button>
                 </form>
               ) : (
