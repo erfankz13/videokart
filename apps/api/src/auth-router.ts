@@ -68,7 +68,7 @@ export function createAuthRouter(
       );
       const userId = user.rows[0]!.id;
       await pool.query(
-        "INSERT INTO entitlements (id, user_id, plan, allowance, used, expires_at) VALUES ($1, $2, 'pro', 200, 0, now() + interval '90 days') ON CONFLICT (user_id) DO UPDATE SET plan = 'pro', allowance = 200, expires_at = now() + interval '90 days', updated_at = now()",
+        "INSERT INTO entitlements (id, user_id, plan, allowance, used, expires_at) VALUES ($1, $2, 'pro', 200, 0, now() + interval '90 days') ON CONFLICT (user_id) DO NOTHING",
         [randomUUID(), userId],
       );
       await createSession(userId, request, response);
