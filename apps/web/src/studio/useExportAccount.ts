@@ -9,6 +9,7 @@ const messages: Record<string, string> = {
   OTP_UNAVAILABLE: 'ورود آزمایشی در این محیط فعال نیست.',
   INVALID_DEMO_CODE: 'کد ورود ارائه نامعتبر است.',
   DEMO_LOGIN_RATE_LIMITED: 'تعداد تلاش‌ها زیاد است. کمی بعد دوباره امتحان کنید.',
+  DEMO_ACCOUNT_CONFLICT: 'حساب نمایشی با یک حساب کاربری دیگر تداخل دارد. تنظیمات حساب نمایشی باید اصلاح شود.',
 };
 
 export async function accountRequest<T>(
