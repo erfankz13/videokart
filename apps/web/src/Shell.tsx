@@ -81,13 +81,19 @@ export function Header({ studio = false }: { studio?: boolean }) {
         </div>
         <div className="header-actions">
           {studio ? (
-            <a href="/" className="subtle-link">
-              صفحهٔ اصلی <ChevronLeft size={16} />
-            </a>
+            <>
+              <a href="/pricing" className="subtle-link">تعرفه‌ها</a>
+              <a href="/" className="subtle-link">
+                صفحهٔ اصلی <ChevronLeft size={16} />
+              </a>
+            </>
           ) : (
-            <a href="/studio" className="subtle-link">
-              ورود به استودیو <ArrowUpLeft size={17} />
-            </a>
+            <>
+              <a href="/pricing" className="subtle-link">تعرفه اشتراک</a>
+              <a href="/studio" className="subtle-link">
+                ورود به استودیو <ArrowUpLeft size={17} />
+              </a>
+            </>
           )}
           <ThemeSwitch />
         </div>
