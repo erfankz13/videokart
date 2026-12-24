@@ -355,7 +355,7 @@ body {
   align-items: center;
 }
 .footer-nav a:hover,
-.seal-link:hover {
+.seal-link a:hover {
   color: var(--accent);
 }
 .seal-link {
@@ -368,8 +368,11 @@ body {
   background: var(--surface-2);
 }
 .seal-link img {
-  width: 58px;
-  height: 58px;
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 76px;
+  max-height: 76px;
   object-fit: contain;
   background: white;
   border-radius: 6px;
