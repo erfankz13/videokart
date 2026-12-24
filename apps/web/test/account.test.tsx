@@ -76,7 +76,7 @@ it('loads the signed-in balance and order history after mobile verification', as
         return Response.json({ profile });
       case '/api/v1/account/password':
         expect(JSON.parse(String(options?.body))).toEqual({
-          password: 'my testing password',
+          password: 'Test#123',
         });
         profile = { ...profile, hasPassword: true };
         return new Response(null, { status: 204 });
@@ -113,11 +113,23 @@ it('loads the signed-in balance and order history after mobile verification', as
 
   fireEvent.click(await screen.findByText('ساخت رمز عبور'));
   fireEvent.change(screen.getByLabelText(/رمز عبور جدید/), {
-    target: { value: 'my testing password' },
+    target: { value: 'password' },
+  });
+  expect(screen.getByText('ضعیف')).toBeDefined();
+  expect(
+    (
+      screen.getByRole('button', {
+        name: 'ذخیرهٔ رمز عبور',
+      }) as HTMLButtonElement
+    ).disabled,
+  ).toBe(true);
+  fireEvent.change(screen.getByLabelText(/رمز عبور جدید/), {
+    target: { value: 'Test#123' },
   });
   fireEvent.change(screen.getByLabelText('تکرار رمز عبور'), {
-    target: { value: 'my testing password' },
+    target: { value: 'Test#123' },
   });
+  expect(screen.getByText('قوی')).toBeDefined();
   fireEvent.click(screen.getByRole('button', { name: 'ذخیرهٔ رمز عبور' }));
   expect(await screen.findByText('رمز عبور ذخیره شد.')).toBeDefined();
 

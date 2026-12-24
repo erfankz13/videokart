@@ -18,3 +18,13 @@ export const readinessResponseSchema = z.discriminatedUnion('status', [
 
 export type HealthResponse = z.infer<typeof healthResponseSchema>;
 export type ReadinessResponse = z.infer<typeof readinessResponseSchema>;
+
+export function passwordRequirements(password: string) {
+  return {
+    length: [...password].length >= 8 && password.length <= 128,
+    lowercase: /\p{Ll}/u.test(password),
+    uppercase: /\p{Lu}/u.test(password),
+    number: /\p{Nd}/u.test(password),
+    special: /[\p{P}\p{S}]/u.test(password),
+  };
+}

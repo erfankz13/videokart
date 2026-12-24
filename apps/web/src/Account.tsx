@@ -1,5 +1,16 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Header } from './Shell';
+import {
+  ArrowLeft,
+  ChevronDown,
+  Eye,
+  EyeOff,
+  Film,
+  LockKeyhole,
+  LogOut,
+  ShieldCheck,
+  UserRound,
+} from 'lucide-react';
+import { Header, Mark } from './Shell';
 import AccountProfile from './AccountProfile';
 import {
   paidPlanNames,
@@ -115,6 +126,10 @@ function SignIn({
   const [challenge, setChallenge] = useState<Challenge>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [visiblePassword, setVisiblePassword] = useState(false);
+  const [method, setMethod] = useState<'otp' | 'password'>(
+    methods.otp ? 'otp' : 'password',
+  );
 
   async function submit(
     event: FormEvent<HTMLFormElement>,
@@ -157,72 +172,113 @@ function SignIn({
   }
 
   return (
-    <section className="account-panel account-sign-in">
-      <h2>ورود به حساب</h2>
-      {methods.otp ? (
-        <form onSubmit={(event) => void submit(event)}>
-          {challenge ? (
-            <>
-              <label htmlFor="account-code">کد ورود</label>
-              <input
-                id="account-code"
-                autoComplete="one-time-code"
-                inputMode="numeric"
-                dir="ltr"
-                maxLength={6}
-                value={code}
-                onChange={(event) => setCode(event.target.value)}
-                required
-              />
-              {challenge.developmentCode && (
-                <p>کد آزمایشی {challenge.developmentCode}</p>
-              )}
-              {!challenge.developmentCode && (
-                <p>
-                  کد ورود به شماره موبایل شما ارسال شد و تا ۵ دقیقه اعتبار دارد.
-                </p>
-              )}
-              <button type="submit" className="primary" disabled={busy}>
-                تأیید و ورود
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => {
-                  setChallenge(undefined);
-                  setCode('');
-                  setError('');
-                }}
-              >
-                تغییر شماره یا دریافت دوبارهٔ کد
-              </button>
-            </>
-          ) : (
-            <>
-              <label htmlFor="account-phone">شماره موبایل</label>
-              <input
-                id="account-phone"
-                type="tel"
-                autoComplete="tel"
-                dir="ltr"
-                placeholder="۰۹۱۲۳۴۵۶۷۸۹"
-                maxLength={25}
-                value={phone}
-                onChange={(event) => setPhone(event.target.value)}
-                required
-              />
-              <button type="submit" className="primary" disabled={busy}>
-                دریافت کد ورود
-              </button>
-            </>
-          )}
-        </form>
-      ) : (
-        <p>ورود پیامکی فعلاً در دسترس نیست.</p>
-      )}
-      {methods.password && (
-        <details>
-          <summary>ورود با شماره موبایل و رمز عبور</summary>
+    <div className="auth-layout">
+      <aside className="auth-brand-panel">
+        <div className="auth-brand" dir="ltr">
+          <Mark /> VideoKart
+        </div>
+        <div className="auth-showcase">
+          <img src="/aurora/headphones.webp" alt="هدفون بی‌سیم" />
+          <div>
+            <Film size={19} /> <span>استودیوی ویدیوکارت</span>
+          </div>
+        </div>
+        <h2>ایده‌هات رو به ویدیو تبدیل کن.</h2>
+        <p>ویدیوهای محصولت رو بساز و اشتراک و سفارش‌هات رو مدیریت کن.</p>
+      </aside>
+      <section className="account-panel account-sign-in">
+        <div className="auth-heading">
+          <span className="account-icon">
+            <UserRound size={25} />
+          </span>
+          <h2>به ویدیوکارت خوش اومدی</h2>
+          <p>برای ادامه وارد حساب کاربری خود شوید.</p>
+        </div>
+        {methods.otp && methods.password && (
+          <div className="auth-methods" aria-label="روش ورود">
+            <button
+              type="button"
+              aria-pressed={method === 'otp'}
+              onClick={() => {
+                setMethod('otp');
+                setError('');
+              }}
+            >
+              کد پیامکی
+            </button>
+            <button
+              type="button"
+              aria-pressed={method === 'password'}
+              onClick={() => {
+                setMethod('password');
+                setError('');
+              }}
+            >
+              رمز عبور
+            </button>
+          </div>
+        )}
+        {methods.otp && method === 'otp' && (
+          <form onSubmit={(event) => void submit(event)}>
+            {challenge ? (
+              <>
+                <label htmlFor="account-code">کد ورود</label>
+                <input
+                  id="account-code"
+                  autoComplete="one-time-code"
+                  inputMode="numeric"
+                  dir="ltr"
+                  maxLength={6}
+                  value={code}
+                  onChange={(event) => setCode(event.target.value)}
+                  required
+                />
+                {challenge.developmentCode && (
+                  <p>کد آزمایشی {challenge.developmentCode}</p>
+                )}
+                {!challenge.developmentCode && (
+                  <p>
+                    کد ورود به شماره موبایل شما ارسال شد و تا ۵ دقیقه اعتبار
+                    دارد.
+                  </p>
+                )}
+                <button type="submit" className="primary" disabled={busy}>
+                  تأیید و ورود
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    setChallenge(undefined);
+                    setCode('');
+                    setError('');
+                  }}
+                >
+                  تغییر شماره یا دریافت دوبارهٔ کد
+                </button>
+              </>
+            ) : (
+              <>
+                <label htmlFor="account-phone">شماره موبایل</label>
+                <input
+                  id="account-phone"
+                  type="tel"
+                  autoComplete="tel"
+                  dir="ltr"
+                  placeholder="۰۹۱۲۳۴۵۶۷۸۹"
+                  maxLength={25}
+                  value={phone}
+                  onChange={(event) => setPhone(event.target.value)}
+                  required
+                />
+                <button type="submit" className="primary" disabled={busy}>
+                  دریافت کد ورود
+                </button>
+              </>
+            )}
+          </form>
+        )}
+        {methods.password && method === 'password' && (
           <form onSubmit={(event) => void submit(event, 'password')}>
             <label htmlFor="password-phone">شماره موبایل</label>
             <input
@@ -231,21 +287,32 @@ function SignIn({
               type="tel"
               autoComplete="username"
               dir="ltr"
+              placeholder="09xxxxxxxxx"
               maxLength={25}
               required
             />
             <label htmlFor="current-password">رمز عبور</label>
-            <input
-              id="current-password"
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              dir="ltr"
-              maxLength={128}
-              required
-            />
+            <div className="password-field">
+              <input
+                id="current-password"
+                name="password"
+                type={visiblePassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                dir="ltr"
+                maxLength={128}
+                required
+              />
+              <button
+                type="button"
+                className="password-toggle"
+                aria-label={visiblePassword ? 'پنهان کردن رمز' : 'نمایش رمز'}
+                onClick={() => setVisiblePassword(!visiblePassword)}
+              >
+                {visiblePassword ? <EyeOff size={19} /> : <Eye size={19} />}
+              </button>
+            </div>
             <button type="submit" className="primary" disabled={busy}>
-              ورود با رمز عبور
+              ورود با رمز عبور <ArrowLeft size={17} />
             </button>
             {methods.otp && (
               <p>
@@ -254,56 +321,73 @@ function SignIn({
               </p>
             )}
           </form>
-        </details>
-      )}
-      {methods.testRegistration && (
-        <details>
-          <summary>ثبت‌نام آزمایشی</summary>
-          <p>
-            با کد ارائه، ثبت‌نام و پروفایل را روی یک حساب تست جداگانه امتحان
-            کنید.
+        )}
+        {!methods.otp && (
+          <p className="auth-status">
+            <ShieldCheck size={16} /> ورود پیامکی فعلاً در دسترس نیست.
           </p>
-          <form onSubmit={(event) => void submit(event, 'test-registration')}>
-            <label htmlFor="test-registration-code">
-              کد ارائه برای ثبت‌نام آزمایشی
-            </label>
-            <input
-              id="test-registration-code"
-              type="password"
-              dir="ltr"
-              maxLength={128}
-              value={demoCode}
-              onChange={(event) => setDemoCode(event.target.value)}
-              required
-            />
-            <button type="submit" className="primary" disabled={busy}>
-              شروع ثبت‌نام آزمایشی
-            </button>
-          </form>
-        </details>
-      )}
-      {methods.demo && (
-        <details>
-          <summary>ورود با کد ارائه</summary>
-          <form onSubmit={(event) => void submit(event, 'demo')}>
-            <label htmlFor="account-demo-code">کد ارائه</label>
-            <input
-              id="account-demo-code"
-              type="password"
-              dir="ltr"
-              maxLength={128}
-              value={demoCode}
-              onChange={(event) => setDemoCode(event.target.value)}
-              required
-            />
-            <button type="submit" className="primary" disabled={busy}>
-              ورود
-            </button>
-          </form>
-        </details>
-      )}
-      {error && <p role="alert">{error}</p>}
-    </section>
+        )}
+        {(methods.demo || methods.testRegistration) && (
+          <div className="auth-alternatives">
+            {methods.testRegistration && (
+              <details>
+                <summary>
+                  <LockKeyhole size={17} /> ثبت‌نام آزمایشی{' '}
+                  <ChevronDown size={16} />
+                </summary>
+                <p>
+                  با کد ارائه، ثبت‌نام و پروفایل را روی یک حساب تست جداگانه
+                  امتحان کنید.
+                </p>
+                <form
+                  onSubmit={(event) => void submit(event, 'test-registration')}
+                >
+                  <label htmlFor="test-registration-code">
+                    کد ارائه برای ثبت‌نام آزمایشی
+                  </label>
+                  <input
+                    id="test-registration-code"
+                    type="password"
+                    dir="ltr"
+                    maxLength={128}
+                    value={demoCode}
+                    onChange={(event) => setDemoCode(event.target.value)}
+                    required
+                  />
+                  <button type="submit" className="primary" disabled={busy}>
+                    شروع ثبت‌نام آزمایشی
+                  </button>
+                </form>
+              </details>
+            )}
+            {methods.demo && (
+              <details>
+                <summary>
+                  <LockKeyhole size={17} /> ورود با کد ارائه{' '}
+                  <ChevronDown size={16} />
+                </summary>
+                <form onSubmit={(event) => void submit(event, 'demo')}>
+                  <label htmlFor="account-demo-code">کد ارائه</label>
+                  <input
+                    id="account-demo-code"
+                    type="password"
+                    dir="ltr"
+                    maxLength={128}
+                    value={demoCode}
+                    onChange={(event) => setDemoCode(event.target.value)}
+                    required
+                  />
+                  <button type="submit" className="primary" disabled={busy}>
+                    ورود
+                  </button>
+                </form>
+              </details>
+            )}
+          </div>
+        )}
+        {error && <p role="alert">{error}</p>}
+      </section>
+    </div>
   );
 }
 
@@ -368,7 +452,7 @@ export default function Account() {
               disabled={signingOut}
               onClick={() => void signOut()}
             >
-              خروج از حساب
+              <LogOut size={17} /> خروج از حساب
             </button>
           )}
         </div>

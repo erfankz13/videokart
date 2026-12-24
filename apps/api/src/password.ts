@@ -1,4 +1,5 @@
 import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
+import { passwordRequirements } from '@videokart/contracts';
 
 const scryptOptions = { N: 32768, r: 8, p: 3, maxmem: 40 * 1024 * 1024 };
 
@@ -14,9 +15,7 @@ function derive(password: string, salt: Buffer): Promise<Buffer> {
 export function validPassword(password: unknown): password is string {
   return (
     typeof password === 'string' &&
-    password.length <= 128 &&
-    [...password].length >= 15 &&
-    password.trim().length > 0
+    Object.values(passwordRequirements(password)).every(Boolean)
   );
 }
 
