@@ -2,19 +2,21 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { accountRequest } from './useExportAccount';
 
 const plans = ['basic', 'pro'] as const;
-const names = { basic: 'Basic', pro: 'Pro' };
-const labels: Record<string, string> = {
+export const paidPlanNames = { basic: 'Basic', pro: 'Pro' };
+export const paymentStatusLabels: Record<string, string> = {
   pending: 'در انتظار',
   paid: 'موفق',
   failed: 'ناموفق',
   cancelled: 'لغوشده',
 };
-type Payment = {
+export type SandboxPayment = {
   id: string;
-  plan: keyof typeof names;
+  plan: keyof typeof paidPlanNames;
   amount: number;
   status: string;
   starts_at: string | null;
+  created_at: string;
+  ends_at: string | null;
 };
 
 export function SandboxCheckout({
@@ -22,16 +24,16 @@ export function SandboxCheckout({
   initialPlan,
 }: {
   onChange: () => Promise<void>;
-  initialPlan?: keyof typeof names;
+  initialPlan?: keyof typeof paidPlanNames;
 }) {
-  const [history, setHistory] = useState<Payment[]>([]);
+  const [history, setHistory] = useState<SandboxPayment[]>([]);
   const [order, setOrder] = useState<{ id: string; amount: number }>();
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
   const initialStarted = useRef(false);
   const refresh = useCallback(async () => {
-    setHistory(await accountRequest<Payment[]>('/account/payments'));
+    setHistory(await accountRequest<SandboxPayment[]>('/account/payments'));
   }, []);
   useEffect(() => {
     void refresh().catch(() => setMessage('تاریخچه دریافت نشد.'));
@@ -90,12 +92,12 @@ export function SandboxCheckout({
                     { outcome },
                   );
                   setOrder(undefined);
-                  setMessage(labels[result.status] ?? '');
+                  setMessage(paymentStatusLabels[result.status] ?? '');
                   await onChange();
                 })
               }
             >
-              {labels[outcome]}
+              {paymentStatusLabels[outcome]}
             </button>
           ))}
         </>
@@ -116,7 +118,7 @@ export function SandboxCheckout({
               })
             }
           >
-            {names[plan]} ·{' '}
+            {paidPlanNames[plan]} ·{' '}
             {plan === 'basic'
               ? '۱۹۹٬۰۰۰ تومان / ۳۰ ویدیو'
               : '۴۹۹٬۰۰۰ تومان / ۱۰۰ ویدیو'}
@@ -131,8 +133,8 @@ export function SandboxCheckout({
         <ul>
           {history.map((item) => (
             <li key={item.id}>
-              {names[item.plan]} · {item.amount.toLocaleString('fa-IR')} تومان ·{' '}
-              {labels[item.status]}
+              {paidPlanNames[item.plan]} · {item.amount.toLocaleString('fa-IR')}{' '}
+              تومان · {paymentStatusLabels[item.status]}
               {item.starts_at &&
                 ` · شروع ${new Date(item.starts_at).toLocaleDateString('fa-IR')}`}
             </li>

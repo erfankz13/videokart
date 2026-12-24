@@ -1,0 +1,122 @@
+.account-page {
+  width: min(960px, calc(100% - 32px));
+  padding-block: 36px 64px;
+}
+
+.account-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.account-heading h1 {
+  font-size: clamp(24px, 4vw, 36px);
+}
+
+.account-panel {
+  margin-top: 16px;
+  padding: clamp(16px, 4vw, 26px);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.account-panel h2 {
+  margin-bottom: 8px;
+  font-size: 20px;
+}
+
+.account-panel p,
+.account-metrics dt {
+  color: var(--muted);
+}
+
+.account-panel p + p,
+.account-panel details,
+.account-panel [role='alert'] {
+  margin-top: 12px;
+}
+
+.account-page [role='alert'] {
+  color: var(--error);
+}
+
+.account-page button:not(.primary),
+.account-panel summary {
+  color: var(--accent);
+  font-weight: 700;
+  cursor: pointer;
+  min-height: 44px;
+}
+
+.account-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 10px;
+}
+
+.account-metrics > div {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.account-metrics dd {
+  margin: 4px 0 0;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.account-table-scroll {
+  overflow-x: auto;
+  margin-top: 12px;
+}
+
+.account-panel table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: start;
+}
+
+.account-panel :is(th, td) {
+  padding: 10px;
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+}
+
+.account-sign-in {
+  max-width: 460px;
+}
+
+.account-sign-in form {
+  display: grid;
+  gap: 8px;
+}
+
+.account-sign-in input {
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line-bright);
+  border-radius: 10px;
+  background: var(--field);
+  color: var(--ink);
+}
+
+.account-sign-in .primary {
+  justify-content: center;
+}
+
+@media (max-width: 420px) {
+  .header-inner {
+    flex-wrap: wrap;
+  }
+
+  .header-actions {
+    flex-wrap: wrap;
+  }
+}

@@ -44,9 +44,9 @@ export function createApp(
     app.use(API_V1_PATH, createQuotaRouter(pool, sandboxEnabled));
   }
   if (webRoot) {
-    // Serve the SPA shell for every client-side route, including /pricing.
+    // Serve the SPA shell for every client-side route.
     app.get(
-      ['/', '/studio', '/diagnostics', '/pricing'],
+      ['/', '/studio', '/diagnostics', '/pricing', '/account'],
       (_request, response) => {
         response.set('Cache-Control', 'no-cache');
         response.sendFile('index.html', { root: webRoot });

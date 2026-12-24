@@ -10,7 +10,7 @@ const plans = {
 export function mountSandbox(router: Router, pool: Pool, enabled: boolean) {
   router.get('/account/payments', async (_request, response) => {
     const history = await pool.query(
-      'SELECT id, plan, amount, status, starts_at, ends_at FROM sandbox_orders WHERE user_id = $1 ORDER BY created_at DESC LIMIT 20',
+      'SELECT id, plan, amount, status, created_at, starts_at, ends_at FROM sandbox_orders WHERE user_id = $1 ORDER BY created_at DESC LIMIT 20',
       [response.locals.userId],
     );
     response.json(history.rows);

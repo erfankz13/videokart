@@ -6,13 +6,30 @@ const messages: Record<string, string> = {
   INVALID_RESERVATION:
     'اعتبار رزرو پایان یافت. وضعیت سهمیه را بررسی و دوباره تلاش کنید.',
   INVALID_PHONE: 'شماره موبایل معتبر وارد کنید.',
-  OTP_UNAVAILABLE: 'ورود آزمایشی در این محیط فعال نیست.',
+  INVALID_OTP: 'کد ورود نامعتبر است یا اعتبارش تمام شده.',
+  OTP_UNAVAILABLE: 'ورود با شماره موبایل فعلاً در دسترس نیست.',
   INVALID_DEMO_CODE: 'کد ورود ارائه نامعتبر است.',
   DEMO_LOGIN_RATE_LIMITED:
     'تعداد تلاش‌ها زیاد است. کمی بعد دوباره امتحان کنید.',
   DEMO_ACCOUNT_CONFLICT:
     'حساب نمایشی با یک حساب کاربری دیگر تداخل دارد. تنظیمات حساب نمایشی باید اصلاح شود.',
 };
+
+export type AccountSummary = {
+  entitlement: {
+    allowance: number;
+    used: number;
+    plan: string;
+    expires_at: string | null;
+  };
+  sandbox: boolean;
+};
+
+export class AccountRequestError extends Error {
+  constructor(public readonly code: string) {
+    super(messages[code] ?? 'ارتباط با حساب کاربری برقرار نشد.');
+  }
+}
 
 export async function accountRequest<T>(
   path: string,
@@ -27,9 +44,7 @@ export async function accountRequest<T>(
   });
   const result = response.status === 204 ? undefined : await response.json();
   if (!response.ok) {
-    throw new Error(
-      messages[result?.code as string] ?? 'ارتباط با حساب کاربری برقرار نشد.',
-    );
+    throw new AccountRequestError(result?.code);
   }
   return result as T;
 }
@@ -45,15 +60,8 @@ export function useExportAccount() {
   const [error, setError] = useState('');
   const refresh = useCallback(async () => {
     try {
-      const { entitlement, sandbox } = await accountRequest<{
-        entitlement: {
-          allowance: number;
-          used: number;
-          plan: string;
-          expires_at: string | null;
-        };
-        sandbox: boolean;
-      }>('/account');
+      const { entitlement, sandbox } =
+        await accountRequest<AccountSummary>('/account');
       setPlan(entitlement.plan);
       setExpiry(entitlement.expires_at);
       setSandbox(sandbox);

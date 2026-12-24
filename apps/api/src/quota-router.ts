@@ -29,6 +29,7 @@ async function activePeriod(database: Pool | PoolClient, userId: string) {
 export function createQuotaRouter(pool: Pool, sandbox = false) {
   const router = Router();
   router.use(['/account', '/renders'], async (request, response, next) => {
+    response.set('Cache-Control', 'no-store');
     const value = token(request.headers.cookie);
     if (!value) {
       response.status(401).json({ code: 'AUTH_REQUIRED' });

@@ -37,6 +37,17 @@ export function createAuthRouter(
     response.set('Cache-Control', 'no-store');
     next();
   });
+  router.get('/auth/methods', (_request, response) => {
+    response.json({
+      otp: development,
+      demo: Boolean(
+        demoCode &&
+        demoCode.length >= 16 &&
+        demoPhone &&
+        /^\d{10,15}$/.test(demoPhone),
+      ),
+    });
+  });
 
   async function createSession(
     userId: string,

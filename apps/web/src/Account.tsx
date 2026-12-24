@@ -1,0 +1,341 @@
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { Header } from './Shell';
+import {
+  paidPlanNames,
+  paymentStatusLabels,
+  type SandboxPayment,
+} from './studio/SandboxCheckout';
+import {
+  accountRequest,
+  AccountRequestError,
+  type AccountSummary,
+} from './studio/useExportAccount';
+
+type AuthMethods = { otp: boolean; demo: boolean };
+type Challenge = { challengeId: string; developmentCode?: string };
+type AccountState =
+  | { kind: 'loading' | 'error' }
+  | { kind: 'guest'; methods: AuthMethods }
+  | { kind: 'signed-in'; summary: AccountSummary };
+
+const formatNumber = new Intl.NumberFormat('fa-IR').format;
+const formatDate = new Intl.DateTimeFormat('fa-IR', {
+  dateStyle: 'medium',
+  timeZone: 'Asia/Tehran',
+}).format;
+const planNames: Record<string, string> = { free: 'رایگان', ...paidPlanNames };
+
+function normalizeDigits(value: string) {
+  return value.replace(/[۰-۹٠-٩]/g, (digit) =>
+    String('۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩'.indexOf(digit) % 10),
+  );
+}
+
+function Orders() {
+  const [orders, setOrders] = useState<SandboxPayment[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const load = useCallback(async () => {
+    setFailed(false);
+    try {
+      setOrders(await accountRequest<SandboxPayment[]>('/account/payments'));
+    } catch {
+      setFailed(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  return (
+    <section className="account-panel" aria-labelledby="orders-heading">
+      <h2 id="orders-heading">سابقهٔ سفارش و پرداخت</h2>
+      <p>تا ۲۰ سفارش آزمایشی اخیر. مبلغی برای این سفارش‌ها دریافت نشده است.</p>
+      {failed ? (
+        <div role="alert">
+          تاریخچه دریافت نشد.{' '}
+          <button type="button" onClick={() => void load()}>
+            تلاش دوباره
+          </button>
+        </div>
+      ) : orders === null ? (
+        <p role="status">در حال دریافت سفارش‌ها…</p>
+      ) : orders.length === 0 ? (
+        <p>هنوز سفارشی ثبت نشده است.</p>
+      ) : (
+        <div className="account-table-scroll">
+          <table aria-labelledby="orders-heading">
+            <thead>
+              <tr>
+                <th scope="col">پلن</th>
+                <th scope="col">تاریخ ثبت</th>
+                <th scope="col">مبلغ</th>
+                <th scope="col">وضعیت</th>
+                <th scope="col">دورهٔ اشتراک</th>
+              </tr>
+            </thead>
+            <tbody>
+              {orders.map((order) => (
+                <tr key={order.id}>
+                  <td>{paidPlanNames[order.plan]}</td>
+                  <td>{formatDate(new Date(order.created_at))}</td>
+                  <td>{formatNumber(order.amount)} تومان</td>
+                  <td>{paymentStatusLabels[order.status] ?? 'نامشخص'}</td>
+                  <td>
+                    {order.starts_at && order.ends_at
+                      ? `${formatDate(new Date(order.starts_at))} تا ${formatDate(new Date(order.ends_at))}`
+                      : '—'}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function SignIn({
+  methods,
+  onSignIn,
+}: {
+  methods: AuthMethods;
+  onSignIn: () => Promise<void>;
+}) {
+  const [phone, setPhone] = useState('');
+  const [code, setCode] = useState('');
+  const [demoCode, setDemoCode] = useState('');
+  const [challenge, setChallenge] = useState<Challenge>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function submit(event: FormEvent, demo = false) {
+    event.preventDefault();
+    if (busy) return;
+    setError('');
+    setBusy(true);
+    try {
+      if (demo) {
+        await accountRequest('/auth/demo/login', { code: demoCode });
+      } else if (challenge) {
+        await accountRequest('/auth/otp/verify', {
+          challengeId: challenge.challengeId,
+          code: normalizeDigits(code.trim()),
+        });
+      } else {
+        setChallenge(
+          await accountRequest<Challenge>('/auth/otp/start', {
+            phone: normalizeDigits(phone.trim()),
+          }),
+        );
+        return;
+      }
+      await onSignIn();
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'ورود انجام نشد.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="account-panel account-sign-in">
+      <h2>ورود به حساب</h2>
+      {methods.otp ? (
+        <form onSubmit={(event) => void submit(event)}>
+          {challenge ? (
+            <>
+              <label htmlFor="account-code">کد ورود</label>
+              <input
+                id="account-code"
+                autoComplete="one-time-code"
+                inputMode="numeric"
+                dir="ltr"
+                maxLength={6}
+                value={code}
+                onChange={(event) => setCode(event.target.value)}
+                required
+              />
+              {challenge.developmentCode && (
+                <p>کد آزمایشی {challenge.developmentCode}</p>
+              )}
+              <button type="submit" className="primary" disabled={busy}>
+                تأیید و ورود
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setChallenge(undefined);
+                  setCode('');
+                  setError('');
+                }}
+              >
+                تغییر شماره یا دریافت دوبارهٔ کد
+              </button>
+            </>
+          ) : (
+            <>
+              <label htmlFor="account-phone">شماره موبایل</label>
+              <input
+                id="account-phone"
+                type="tel"
+                autoComplete="tel"
+                dir="ltr"
+                placeholder="۰۹۱۲۳۴۵۶۷۸۹"
+                maxLength={25}
+                value={phone}
+                onChange={(event) => setPhone(event.target.value)}
+                required
+              />
+              <button type="submit" className="primary" disabled={busy}>
+                دریافت کد ورود
+              </button>
+            </>
+          )}
+        </form>
+      ) : (
+        <p>ورود پیامکی فعلاً در دسترس نیست.</p>
+      )}
+      {methods.demo && (
+        <details>
+          <summary>ورود با کد ارائه</summary>
+          <form onSubmit={(event) => void submit(event, true)}>
+            <label htmlFor="account-demo-code">کد ارائه</label>
+            <input
+              id="account-demo-code"
+              type="password"
+              dir="ltr"
+              maxLength={128}
+              value={demoCode}
+              onChange={(event) => setDemoCode(event.target.value)}
+              required
+            />
+            <button type="submit" className="primary" disabled={busy}>
+              ورود
+            </button>
+          </form>
+        </details>
+      )}
+      {error && <p role="alert">{error}</p>}
+    </section>
+  );
+}
+
+export default function Account() {
+  const [account, setAccount] = useState<AccountState>({ kind: 'loading' });
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState(false);
+  const load = useCallback(async () => {
+    try {
+      const summary = await accountRequest<AccountSummary>('/account');
+      setAccount({ kind: 'signed-in', summary });
+    } catch (error) {
+      if (
+        error instanceof AccountRequestError &&
+        error.code === 'AUTH_REQUIRED'
+      ) {
+        try {
+          const methods = await accountRequest<AuthMethods>('/auth/methods');
+          setAccount({ kind: 'guest', methods });
+          return;
+        } catch {
+          // An unavailable login endpoint can be retried with the account.
+        }
+      }
+      setAccount({ kind: 'error' });
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function signOut() {
+    setSigningOut(true);
+    setSignOutError(false);
+    try {
+      await accountRequest('/auth/logout', {});
+      setAccount({ kind: 'loading' });
+      await load();
+    } catch {
+      setSignOutError(true);
+    } finally {
+      setSigningOut(false);
+    }
+  }
+
+  const entitlement =
+    account.kind === 'signed-in' ? account.summary.entitlement : null;
+  const remaining = entitlement
+    ? Math.max(0, entitlement.allowance - entitlement.used)
+    : 0;
+
+  return (
+    <>
+      <Header />
+      <main className="wrap account-page">
+        <div className="account-heading">
+          <h1>حساب کاربری</h1>
+          {entitlement && (
+            <button
+              type="button"
+              disabled={signingOut}
+              onClick={() => void signOut()}
+            >
+              خروج از حساب
+            </button>
+          )}
+        </div>
+        {account.kind === 'loading' && <p role="status">در حال بررسی حساب…</p>}
+        {account.kind === 'error' && (
+          <div role="alert">
+            ارتباط با حساب برقرار نشد.{' '}
+            <button type="button" onClick={() => void load()}>
+              تلاش دوباره
+            </button>
+          </div>
+        )}
+        {account.kind === 'guest' && (
+          <SignIn methods={account.methods} onSignIn={load} />
+        )}
+        {entitlement && (
+          <>
+            {signOutError && (
+              <p role="alert">خروج انجام نشد. دوباره تلاش کنید.</p>
+            )}
+            <section className="account-panel" aria-labelledby="plan-heading">
+              <h2 id="plan-heading">اشتراک و سهمیه</h2>
+              <dl className="account-metrics">
+                <div>
+                  <dt>پلن فعال</dt>
+                  <dd>{planNames[entitlement.plan] ?? entitlement.plan}</dd>
+                </div>
+                <div>
+                  <dt>اعتبار باقی‌مانده</dt>
+                  <dd>
+                    {formatNumber(remaining)} از{' '}
+                    {formatNumber(entitlement.allowance)} ویدیو
+                  </dd>
+                </div>
+                <div>
+                  <dt>پایان اعتبار</dt>
+                  <dd>
+                    {entitlement.expires_at
+                      ? formatDate(new Date(entitlement.expires_at))
+                      : 'بدون تاریخ پایان'}
+                  </dd>
+                </div>
+              </dl>
+              <a href="/pricing" className="subtle-link">
+                مشاهدهٔ تعرفه‌ها
+              </a>
+            </section>
+            <Orders />
+          </>
+        )}
+      </main>
+    </>
+  );
+}

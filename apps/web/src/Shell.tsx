@@ -80,6 +80,9 @@ export function Header({ studio = false }: { studio?: boolean }) {
           )}
         </div>
         <div className="header-actions">
+          <a href="/account" className="subtle-link">
+            حساب کاربری
+          </a>
           {studio ? (
             <>
               <a href="/pricing" className="subtle-link">
