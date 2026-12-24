@@ -1,5 +1,10 @@
 import { randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
-import { Router, type Request, type Response } from 'express';
+import {
+  Router,
+  type Request,
+  type Response,
+  type NextFunction,
+} from 'express';
 import type { Pool } from 'pg';
 import { matchesPassword } from './password.ts';
 import { createRateLimiter, hash } from './auth-rate-limits.ts';
@@ -82,7 +87,7 @@ export function createAuthRouter(
     sendSession(token, request, response);
   }
 
-  router.post('/auth/password/login', async (request, response) => {
+  router.post('/auth/password/login', async (request, response, next) => {
     const phone = normalizePhone(request.body?.phone);
     const password: unknown = request.body?.password;
     if (
@@ -94,6 +99,10 @@ export function createAuthRouter(
       return;
     }
 
+    if (demoPhone && phone === demoPhone && demoCode && password.length >= 16) {
+      await instructorLogin(request, response, next, password);
+      return;
+    }
     const candidates = phoneCandidates(phone);
     if (!(await allowAttempt('ip:' + hash(request.ip ?? 'unknown'), 30))) {
       response.status(429).json({ code: 'LOGIN_RATE_LIMITED' });
@@ -134,15 +143,19 @@ export function createAuthRouter(
     sendSession(token, request, response);
   });
 
-  router.post('/auth/demo/login', async (request, response, next) => {
+  async function instructorLogin(
+    request: Request,
+    response: Response,
+    next: NextFunction,
+    supplied: string,
+  ) {
     try {
       const ip = request.ip || 'unknown';
       if (!allowedDemoAttempt(ip)) {
         response.status(429).json({ code: 'DEMO_LOGIN_RATE_LIMITED' });
         return;
       }
-      const supplied =
-        typeof request.body?.code === 'string' ? request.body.code : '';
+
       if (
         !demoCode ||
         demoCode.length < 16 ||
@@ -174,7 +187,16 @@ export function createAuthRouter(
     } catch (error) {
       next(error);
     }
-  });
+  }
+
+  router.post('/auth/demo/login', (request, response, next) =>
+    instructorLogin(
+      request,
+      response,
+      next,
+      typeof request.body?.code === 'string' ? request.body.code : '',
+    ),
+  );
 
   router.post('/auth/test-registration', async (request, response) => {
     if (!testRegistrationEnabled) {

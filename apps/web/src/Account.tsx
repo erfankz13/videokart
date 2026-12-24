@@ -1,11 +1,9 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
   ArrowLeft,
-  ChevronDown,
   Eye,
   EyeOff,
   Film,
-  LockKeyhole,
   LogOut,
   ShieldCheck,
   UserRound,
@@ -124,7 +122,13 @@ function SignIn({
 }) {
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
-  const [demoCode, setDemoCode] = useState('');
+  const [register, setRegister] = useState(false);
+  const [details, setDetails] = useState({
+    firstName: '',
+    lastName: '',
+    email: '',
+  });
+  const [verified, setVerified] = useState(false);
   const [challenge, setChallenge] = useState<Challenge>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -135,7 +139,7 @@ function SignIn({
 
   async function submit(
     event: FormEvent<HTMLFormElement>,
-    method: 'otp' | 'demo' | 'password' | 'test-registration' = 'otp',
+    method: 'otp' | 'password' = 'otp',
   ) {
     event.preventDefault();
     if (busy) return;
@@ -148,15 +152,28 @@ function SignIn({
           phone: normalizeDigits(String(fields.get('phone') ?? '')),
           password: fields.get('password'),
         });
-      } else if (method === 'demo') {
-        await accountRequest('/auth/demo/login', { code: demoCode });
-      } else if (method === 'test-registration') {
-        await accountRequest('/auth/test-registration', { code: demoCode });
-      } else if (challenge) {
-        await accountRequest('/auth/otp/verify', {
-          challengeId: challenge.challengeId,
-          code: normalizeDigits(code.trim()),
-        });
+      } else if (challenge || verified) {
+        if (!verified && challenge) {
+          await accountRequest('/auth/otp/verify', {
+            challengeId: challenge.challengeId,
+            code: normalizeDigits(code.trim()),
+          });
+          setVerified(true);
+        }
+        if (register) {
+          const { profile } = await accountRequest<{
+            profile: {
+              firstName: string | null;
+              lastName: string | null;
+              email: string | null;
+            } | null;
+          }>('/account/profile');
+          if (
+            profile &&
+            !(profile.firstName && profile.lastName && profile.email)
+          )
+            await accountRequest('/account/profile', details);
+        }
       } else {
         setChallenge(
           await accountRequest<Challenge>('/auth/otp/start', {
@@ -193,10 +210,44 @@ function SignIn({
           <span className="account-icon">
             <UserRound size={25} />
           </span>
-          <h2>به ویدیوکارت خوش اومدی</h2>
-          <p>برای ادامه وارد حساب کاربری خود شوید.</p>
+          <h2>{register ? 'ساخت حساب کاربری' : 'به ویدیوکارت خوش اومدی'}</h2>
+          <p>
+            {register
+              ? 'مشخصات خود را وارد و شماره موبایل را تأیید کنید.'
+              : 'برای ادامه وارد حساب کاربری خود شوید.'}
+          </p>
         </div>
-        {methods.otp && methods.password && (
+        <div className="auth-switch" aria-label="ورود یا ثبت‌نام">
+          <button
+            type="button"
+            disabled={busy || verified}
+            aria-pressed={!register}
+            onClick={() => {
+              setRegister(false);
+              setMethod(methods.otp ? 'otp' : 'password');
+              setChallenge(undefined);
+              setCode('');
+              setError('');
+            }}
+          >
+            ورود
+          </button>
+          <button
+            type="button"
+            disabled={busy || verified}
+            aria-pressed={register}
+            onClick={() => {
+              setRegister(true);
+              setMethod('otp');
+              setChallenge(undefined);
+              setCode('');
+              setError('');
+            }}
+          >
+            ثبت‌نام
+          </button>
+        </div>
+        {!register && methods.otp && methods.password && (
           <div className="auth-methods" aria-label="روش ورود">
             <button
               type="button"
@@ -220,9 +271,39 @@ function SignIn({
             </button>
           </div>
         )}
-        {methods.otp && method === 'otp' && (
+        {(methods.otp || register) && method === 'otp' && (
           <form onSubmit={(event) => void submit(event)}>
-            {challenge ? (
+            {register && (!challenge || verified) && (
+              <>
+                {' '}
+                {(
+                  [
+                    ['firstName', 'نام', 'given-name'],
+                    ['lastName', 'نام خانوادگی', 'family-name'],
+                    ['email', 'ایمیل', 'email'],
+                  ] as const
+                ).map(([field, label, autocomplete]) => (
+                  <label key={field}>
+                    {label}
+                    <input
+                      type={field === 'email' ? 'email' : 'text'}
+                      autoComplete={autocomplete}
+                      value={details[field]}
+                      maxLength={field === 'email' ? 254 : 80}
+                      onChange={(e) =>
+                        setDetails({ ...details, [field]: e.target.value })
+                      }
+                      required
+                    />
+                  </label>
+                ))}{' '}
+              </>
+            )}{' '}
+            {verified ? (
+              <button type="submit" className="primary" disabled={busy}>
+                ادامه و ذخیره اطلاعات
+              </button>
+            ) : challenge ? (
               <>
                 <label htmlFor="account-code">کد ورود</label>
                 <input
@@ -273,14 +354,18 @@ function SignIn({
                   onChange={(event) => setPhone(event.target.value)}
                   required
                 />
-                <button type="submit" className="primary" disabled={busy}>
-                  دریافت کد ورود
+                <button
+                  type="submit"
+                  className="primary"
+                  disabled={busy || !methods.otp}
+                >
+                  {register ? 'دریافت کد تأیید ثبت‌نام' : 'دریافت کد ورود'}
                 </button>
               </>
             )}
           </form>
         )}
-        {methods.password && method === 'password' && (
+        {!register && methods.password && method === 'password' && (
           <form onSubmit={(event) => void submit(event, 'password')}>
             <label htmlFor="password-phone">شماره موبایل</label>
             <input
@@ -328,64 +413,6 @@ function SignIn({
           <p className="auth-status">
             <ShieldCheck size={16} /> ورود پیامکی فعلاً در دسترس نیست.
           </p>
-        )}
-        {(methods.demo || methods.testRegistration) && (
-          <div className="auth-alternatives">
-            {methods.testRegistration && (
-              <details>
-                <summary>
-                  <LockKeyhole size={17} /> ثبت‌نام آزمایشی{' '}
-                  <ChevronDown size={16} />
-                </summary>
-                <p>
-                  با کد ارائه، ثبت‌نام و پروفایل را روی یک حساب تست جداگانه
-                  امتحان کنید.
-                </p>
-                <form
-                  onSubmit={(event) => void submit(event, 'test-registration')}
-                >
-                  <label htmlFor="test-registration-code">
-                    کد ارائه برای ثبت‌نام آزمایشی
-                  </label>
-                  <input
-                    id="test-registration-code"
-                    type="password"
-                    dir="ltr"
-                    maxLength={128}
-                    value={demoCode}
-                    onChange={(event) => setDemoCode(event.target.value)}
-                    required
-                  />
-                  <button type="submit" className="primary" disabled={busy}>
-                    شروع ثبت‌نام آزمایشی
-                  </button>
-                </form>
-              </details>
-            )}
-            {methods.demo && (
-              <details>
-                <summary>
-                  <LockKeyhole size={17} /> ورود با کد ارائه{' '}
-                  <ChevronDown size={16} />
-                </summary>
-                <form onSubmit={(event) => void submit(event, 'demo')}>
-                  <label htmlFor="account-demo-code">کد ارائه</label>
-                  <input
-                    id="account-demo-code"
-                    type="password"
-                    dir="ltr"
-                    maxLength={128}
-                    value={demoCode}
-                    onChange={(event) => setDemoCode(event.target.value)}
-                    required
-                  />
-                  <button type="submit" className="primary" disabled={busy}>
-                    ورود
-                  </button>
-                </form>
-              </details>
-            )}
-          </div>
         )}
         {error && <p role="alert">{error}</p>}
       </section>

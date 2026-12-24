@@ -52,9 +52,7 @@ export function Preview({
   const { time, playing, setPlaying, seek, play, speed, setSpeed } =
     usePlayback(buffer, duration);
   const starts = cuts(product.photos.length, d, assets.beats);
-  const [demoAvailable, setDemoAvailable] = useState(false);
-  const [normal, setNormal] = useState(false);
-  const demo = demoAvailable && !normal;
+  const demo = false;
   const [url, setUrl] = useState('');
   const [eta, setEta] = useState(0);
   const abort = useRef<AbortController | null>(null);
@@ -77,11 +75,6 @@ export function Preview({
   ]);
   const [finishing, setFinishing] = useState(false);
   useEffect(() => {
-    if (['localhost', '127.0.0.1'].includes(location.hostname))
-      void fetch('/api/v1/presentation')
-        .then((r) => r.json())
-        .then((data) => setDemoAvailable(data.enabled === true))
-        .catch(() => undefined);
     return () => abort.current?.abort();
   }, []);
   useEffect(() => {
@@ -410,17 +403,7 @@ export function Preview({
           <fieldset disabled={exporting}>
             <OutputControls product={product} change={change} />
           </fieldset>
-          {demoAvailable && (
-            <label className="vk-demo">
-              <input
-                type="checkbox"
-                checked={demo}
-                disabled={exporting}
-                onChange={(e) => setNormal(!e.target.checked)}
-              />{' '}
-              حالت ارائهٔ محلی · بدون محدودیت و واترمارک
-            </label>
-          )}
+
           {d.format === 'mp4' && (
             <p className="studio-output-note">
               اگر مرورگر از H.264 پشتیبانی نکند، فایل MP4 ممکن است با VP9 ساخته
@@ -435,34 +418,6 @@ export function Preview({
                   <a href="/account" className="subtle-link">
                     ورود و ثبت‌نام در حساب کاربری
                   </a>
-                  <form
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      void account.signInDemo();
-                    }}
-                  >
-                    <label>
-                      کد محرمانهٔ ورود ارائه
-                      <input
-                        type="password"
-                        dir="ltr"
-                        autoComplete="one-time-code"
-                        required
-                        minLength={16}
-                        maxLength={128}
-                        value={account.demoCode}
-                        onChange={(event) =>
-                          account.setDemoCode(event.target.value)
-                        }
-                      />
-                    </label>
-                    <button
-                      type="submit"
-                      disabled={account.busy || !account.demoCode}
-                    >
-                      ورود به حساب نمایشی استاد
-                    </button>
-                  </form>
                 </>
               ) : account.profileRequired ? (
                 <a href="/account" className="subtle-link">
