@@ -7,7 +7,7 @@ const plans = {
   pro: { amount: 499000, allowance: 100 },
 };
 
-export function mountSandbox(router: Router, pool: Pool, enabled: boolean) {
+export function mountSandbox(router: Router, pool: Pool) {
   router.get('/account/payments', async (_request, response) => {
     const history = await pool.query(
       'SELECT id, plan, amount, status, created_at, starts_at, ends_at FROM sandbox_orders WHERE user_id = $1 ORDER BY created_at DESC LIMIT 20',
@@ -16,7 +16,7 @@ export function mountSandbox(router: Router, pool: Pool, enabled: boolean) {
     response.json(history.rows);
   });
   router.post('/account/checkout', async (request, response) => {
-    if (!enabled) {
+    if (!response.locals.sandboxEnabled) {
       response.status(503).json({ code: 'SANDBOX_UNAVAILABLE' });
       return;
     }
@@ -34,7 +34,7 @@ export function mountSandbox(router: Router, pool: Pool, enabled: boolean) {
     response.status(201).json({ id, amount });
   });
   router.post('/account/checkout/:id/resolve', async (request, response) => {
-    if (!enabled) {
+    if (!response.locals.sandboxEnabled) {
       response.status(503).json({ code: 'SANDBOX_UNAVAILABLE' });
       return;
     }

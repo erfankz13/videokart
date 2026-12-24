@@ -170,6 +170,11 @@ function SignIn({
               {challenge.developmentCode && (
                 <p>کد آزمایشی {challenge.developmentCode}</p>
               )}
+              {!challenge.developmentCode && (
+                <p>
+                  کد ورود به شماره موبایل شما ارسال شد و تا ۵ دقیقه اعتبار دارد.
+                </p>
+              )}
               <button type="submit" className="primary" disabled={busy}>
                 تأیید و ورود
               </button>

@@ -1,18 +1,13 @@
-import {
-  createHash,
-  randomInt,
-  randomUUID,
-  timingSafeEqual,
-} from 'node:crypto';
+import { randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
 import { Router, type Request, type Response } from 'express';
 import type { Pool } from 'pg';
 import { matchesPassword } from './password.ts';
+import { createRateLimiter, hash } from './auth-rate-limits.ts';
+import { normalizePhone, phoneCandidates } from './phone.ts';
+import { mountSmsOtp } from './sms-otp.ts';
+import type { SmsOtpOptions } from './sms-provider.ts';
 
 const cookieName = 'vk_session';
-const hash = (value: string) =>
-  createHash('sha256').update(value).digest('hex');
-const normalizePhone = (value: unknown) =>
-  typeof value === 'string' ? value.replace(/[\s()-]/g, '') : '';
 const demoAttempts = new Map<string, { count: number; resetAt: number }>();
 
 function sendSession(token: string, request: Request, response: Response) {
@@ -43,29 +38,17 @@ export function createAuthRouter(
   development = false,
   demoCode?: string,
   demoPhone?: string,
+  smsOtp?: SmsOtpOptions,
 ) {
   const router = Router();
-  let nextPasswordLimitCleanup = 0;
-  async function allowPasswordAttempt(key: string, limit: number) {
-    const result = await pool.query<{ attempts: number }>(
-      `INSERT INTO password_login_limits (key, attempts, expires_at)
-       VALUES ($1, 1, now() + interval '15 minutes')
-       ON CONFLICT (key) DO UPDATE SET
-         attempts = CASE WHEN password_login_limits.expires_at <= now() THEN 1 ELSE password_login_limits.attempts + 1 END,
-         expires_at = CASE WHEN password_login_limits.expires_at <= now() THEN EXCLUDED.expires_at ELSE password_login_limits.expires_at END
-       WHERE password_login_limits.expires_at <= now() OR password_login_limits.attempts < $2
-       RETURNING attempts`,
-      [key, limit],
-    );
-    return result.rows.length > 0;
-  }
+  const allowAttempt = createRateLimiter(pool);
   router.use('/auth', (_request, response, next) => {
     response.set('Cache-Control', 'no-store');
     next();
   });
   router.get('/auth/methods', (_request, response) => {
     response.json({
-      otp: development,
+      otp: development || Boolean(smsOtp),
       password: true,
       demo: Boolean(
         demoCode &&
@@ -103,19 +86,12 @@ export function createAuthRouter(
       return;
     }
 
-    if (Date.now() >= nextPasswordLimitCleanup) {
-      nextPasswordLimitCleanup = Date.now() + 15 * 60_000;
-      await pool.query(
-        'DELETE FROM password_login_limits WHERE expires_at <= now()',
-      );
-    }
-    if (
-      !(await allowPasswordAttempt('ip:' + hash(request.ip ?? 'unknown'), 30))
-    ) {
+    const candidates = phoneCandidates(phone);
+    if (!(await allowAttempt('ip:' + hash(request.ip ?? 'unknown'), 30))) {
       response.status(429).json({ code: 'LOGIN_RATE_LIMITED' });
       return;
     }
-    if (!(await allowPasswordAttempt('phone:' + hash(phone), 8))) {
+    if (!(await allowAttempt('phone:' + hash(candidates[0]!), 8))) {
       response.status(429).json({ code: 'LOGIN_RATE_LIMITED' });
       return;
     }
@@ -123,10 +99,10 @@ export function createAuthRouter(
       id: string;
       password_hash: string | null;
     }>(
-      'SELECT id, password_hash FROM users WHERE phone = $1 AND is_demo = false',
-      [phone],
+      'SELECT id, password_hash FROM users WHERE phone = ANY($1::text[]) AND is_demo = false',
+      [candidates],
     );
-    const user = result.rows[0];
+    const user = result.rows.length === 1 ? result.rows[0] : undefined;
     const valid = await matchesPassword(password, user?.password_hash);
     if (!valid || !user?.password_hash) {
       response.status(401).json({ code: 'INVALID_LOGIN' });
@@ -191,6 +167,8 @@ export function createAuthRouter(
       next(error);
     }
   });
+
+  if (smsOtp) mountSmsOtp(router, pool, smsOtp, createSession);
 
   router.post('/auth/otp/start', async (request, response, next) => {
     try {

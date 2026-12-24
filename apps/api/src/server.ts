@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { createApp } from './app.ts';
 import { readConfig } from './config.ts';
 import { createPool } from './database.ts';
+import { createSmsProvider } from './sms-provider.ts';
 
 const config = readConfig(process.env);
 const webRoot =
@@ -22,6 +23,7 @@ const app = createApp(
   process.env['VIDEOKART_SANDBOX_ENABLED'] === '1',
   process.env['VIDEOKART_DEMO_CODE'],
   process.env['VIDEOKART_DEMO_PHONE'],
+  createSmsProvider(process.env),
 );
 const server = app.listen(config.API_PORT, config.API_HOST, () => {
   console.info(

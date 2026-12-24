@@ -6,6 +6,7 @@ import { createAuthRouter } from './auth-router.ts';
 import { createQuotaRouter } from './quota-router.ts';
 import express, { type ErrorRequestHandler } from 'express';
 import { createStatusRouter, type CheckDatabase } from './status-router.ts';
+import type { SmsOtpOptions } from './sms-provider.ts';
 
 const handleError: ErrorRequestHandler = (_error, _request, response, next) => {
   if (response.headersSent) {
@@ -27,6 +28,7 @@ export function createApp(
   sandboxEnabled = false,
   demoCode?: string,
   demoPhone?: string,
+  smsOtp?: SmsOtpOptions,
 ) {
   const app = express();
   app.disable('x-powered-by');
@@ -39,9 +41,12 @@ export function createApp(
     app.use(express.json({ limit: '8kb' }));
     app.use(
       API_V1_PATH,
-      createAuthRouter(pool, development, demoCode, demoPhone),
+      createAuthRouter(pool, development, demoCode, demoPhone, smsOtp),
     );
-    app.use(API_V1_PATH, createQuotaRouter(pool, sandboxEnabled));
+    app.use(
+      API_V1_PATH,
+      createQuotaRouter(pool, sandboxEnabled, !development || Boolean(smsOtp)),
+    );
   }
   if (webRoot) {
     // Serve the SPA shell for every client-side route.

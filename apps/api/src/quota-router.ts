@@ -27,7 +27,11 @@ async function activePeriod(database: Pool | PoolClient, userId: string) {
   );
   return rows[0];
 }
-export function createQuotaRouter(pool: Pool, sandbox = false) {
+export function createQuotaRouter(
+  pool: Pool,
+  sandbox = false,
+  sandboxDemoOnly = false,
+) {
   const router = Router();
   router.use(['/account', '/renders'], async (request, response, next) => {
     response.set('Cache-Control', 'no-store');
@@ -40,8 +44,9 @@ export function createQuotaRouter(pool: Pool, sandbox = false) {
       id: string;
       user_id: string;
       profile_required: boolean;
+      is_demo: boolean;
     }>(
-      `SELECT s.id, s.user_id, (NOT u.is_demo AND (
+      `SELECT s.id, s.user_id, u.is_demo, (NOT u.is_demo AND (
         u.first_name IS NULL OR u.last_name IS NULL OR u.email IS NULL
       )) AS profile_required
       FROM sessions s JOIN users u ON s.user_id = u.id
@@ -55,6 +60,8 @@ export function createQuotaRouter(pool: Pool, sandbox = false) {
     response.locals.userId = session.rows[0].user_id;
     response.locals.sessionId = session.rows[0].id;
     response.locals.profileRequired = session.rows[0].profile_required;
+    response.locals.sandboxEnabled =
+      sandbox && (!sandboxDemoOnly || session.rows[0].is_demo);
     next();
   });
   router.post(
@@ -67,7 +74,7 @@ export function createQuotaRouter(pool: Pool, sandbox = false) {
       next();
     },
   );
-  mountSandbox(router, pool, sandbox);
+  mountSandbox(router, pool);
   mountAccountProfile(router, pool);
   router.get('/account', async (_request, response, next) => {
     try {
@@ -75,7 +82,7 @@ export function createQuotaRouter(pool: Pool, sandbox = false) {
       if (paid) {
         response.json({
           entitlement: paid,
-          sandbox,
+          sandbox: response.locals.sandboxEnabled,
           profileRequired: response.locals.profileRequired,
         });
         return;
@@ -88,7 +95,7 @@ export function createQuotaRouter(pool: Pool, sandbox = false) {
         [response.locals.userId],
       );
       response.json({
-        sandbox,
+        sandbox: response.locals.sandboxEnabled,
         profileRequired: response.locals.profileRequired,
         entitlement: result.rows[0] ?? {
           plan: 'free',
