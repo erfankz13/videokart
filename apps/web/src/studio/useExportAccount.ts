@@ -7,6 +7,14 @@ const messages: Record<string, string> = {
     'اعتبار رزرو پایان یافت. وضعیت سهمیه را بررسی و دوباره تلاش کنید.',
   INVALID_PHONE: 'شماره موبایل معتبر وارد کنید.',
   INVALID_OTP: 'کد ورود نامعتبر است یا اعتبارش تمام شده.',
+  INVALID_LOGIN: 'شماره موبایل یا رمز عبور درست نیست.',
+  LOGIN_RATE_LIMITED: 'تعداد تلاش‌ها زیاد است. کمی بعد دوباره امتحان کنید.',
+  INVALID_PROFILE: 'نام، نام خانوادگی و یک ایمیل معتبر وارد کنید.',
+  PROFILE_REQUIRED: 'ابتدا اطلاعات پروفایل خود را در حساب کاربری تکمیل کنید.',
+  PROFILE_UNAVAILABLE: 'این حساب امکان ویرایش پروفایل ندارد.',
+  INVALID_PASSWORD: 'رمز عبور باید دست‌کم ۱۵ نویسه داشته باشد.',
+  PASSWORD_SETUP_REQUIRED:
+    'برای تنظیم رمز، پروفایل را تکمیل کنید و دوباره با کد یک‌بارمصرف وارد شوید.',
   OTP_UNAVAILABLE: 'ورود با شماره موبایل فعلاً در دسترس نیست.',
   INVALID_DEMO_CODE: 'کد ورود ارائه نامعتبر است.',
   DEMO_LOGIN_RATE_LIMITED:
@@ -23,6 +31,7 @@ export type AccountSummary = {
     expires_at: string | null;
   };
   sandbox: boolean;
+  profileRequired?: boolean;
 };
 
 export class AccountRequestError extends Error {
@@ -54,20 +63,23 @@ export function useExportAccount() {
   const [plan, setPlan] = useState('free');
   const [expiry, setExpiry] = useState<string | null>(null);
   const [sandbox, setSandbox] = useState(false);
+  const [profileRequired, setProfileRequired] = useState(false);
   const [phone, setPhone] = useState('');
   const [demoCode, setDemoCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const refresh = useCallback(async () => {
     try {
-      const { entitlement, sandbox } =
+      const { entitlement, sandbox, profileRequired } =
         await accountRequest<AccountSummary>('/account');
       setPlan(entitlement.plan);
       setExpiry(entitlement.expires_at);
       setSandbox(sandbox);
+      setProfileRequired(Boolean(profileRequired));
       setRemaining(Math.max(0, entitlement.allowance - entitlement.used));
     } catch {
       setRemaining(null);
+      setProfileRequired(false);
     }
   }, []);
   useEffect(() => {
@@ -92,6 +104,7 @@ export function useExportAccount() {
     plan,
     expiry,
     sandbox,
+    profileRequired,
     phone,
     setPhone,
     demoCode,

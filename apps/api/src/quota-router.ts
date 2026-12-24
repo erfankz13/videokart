@@ -1,6 +1,7 @@
 import { randomUUID, createHash } from 'node:crypto';
 import { Router } from 'express';
 import { mountSandbox } from './sandbox.ts';
+import { mountAccountProfile } from './account-profile.ts';
 import type { Pool, PoolClient } from 'pg';
 
 const hash = (value: string) =>
@@ -35,8 +36,16 @@ export function createQuotaRouter(pool: Pool, sandbox = false) {
       response.status(401).json({ code: 'AUTH_REQUIRED' });
       return;
     }
-    const session = await pool.query<{ user_id: string }>(
-      'SELECT user_id FROM sessions WHERE token_hash = $1 AND revoked_at IS NULL AND expires_at > now()',
+    const session = await pool.query<{
+      id: string;
+      user_id: string;
+      profile_required: boolean;
+    }>(
+      `SELECT s.id, s.user_id, (NOT u.is_demo AND (
+        u.first_name IS NULL OR u.last_name IS NULL OR u.email IS NULL
+      )) AS profile_required
+      FROM sessions s JOIN users u ON s.user_id = u.id
+      WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > now()`,
       [hash(value)],
     );
     if (!session.rows[0]) {
@@ -44,14 +53,31 @@ export function createQuotaRouter(pool: Pool, sandbox = false) {
       return;
     }
     response.locals.userId = session.rows[0].user_id;
+    response.locals.sessionId = session.rows[0].id;
+    response.locals.profileRequired = session.rows[0].profile_required;
     next();
   });
+  router.post(
+    ['/renders/reserve', '/account/checkout'],
+    (_request, response, next) => {
+      if (response.locals.profileRequired) {
+        response.status(403).json({ code: 'PROFILE_REQUIRED' });
+        return;
+      }
+      next();
+    },
+  );
   mountSandbox(router, pool, sandbox);
+  mountAccountProfile(router, pool);
   router.get('/account', async (_request, response, next) => {
     try {
       const paid = await activePeriod(pool, response.locals.userId);
       if (paid) {
-        response.json({ entitlement: paid, sandbox });
+        response.json({
+          entitlement: paid,
+          sandbox,
+          profileRequired: response.locals.profileRequired,
+        });
         return;
       }
       const result = await pool.query(
@@ -63,6 +89,7 @@ export function createQuotaRouter(pool: Pool, sandbox = false) {
       );
       response.json({
         sandbox,
+        profileRequired: response.locals.profileRequired,
         entitlement: result.rows[0] ?? {
           plan: 'free',
           allowance: 1,

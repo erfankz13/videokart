@@ -63,12 +63,18 @@ export function Preview({
       !checkoutAutoOpened.current &&
       account.remaining !== null &&
       account.sandbox &&
+      !account.profileRequired &&
       initialPlan
     ) {
       checkoutAutoOpened.current = true;
       setCheckout(true);
     }
-  }, [account.remaining, account.sandbox, initialPlan]);
+  }, [
+    account.remaining,
+    account.sandbox,
+    account.profileRequired,
+    initialPlan,
+  ]);
   const [finishing, setFinishing] = useState(false);
   useEffect(() => {
     if (['localhost', '127.0.0.1'].includes(location.hostname))
@@ -421,34 +427,43 @@ export function Preview({
           {!demo && (
             <div className="studio-account">
               {account.remaining === null ? (
-                <form
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    void account.signInDemo();
-                  }}
-                >
-                  <label>
-                    کد محرمانهٔ ورود ارائه
-                    <input
-                      type="password"
-                      dir="ltr"
-                      autoComplete="one-time-code"
-                      required
-                      minLength={16}
-                      maxLength={128}
-                      value={account.demoCode}
-                      onChange={(event) =>
-                        account.setDemoCode(event.target.value)
-                      }
-                    />
-                  </label>
-                  <button
-                    type="submit"
-                    disabled={account.busy || !account.demoCode}
+                <>
+                  <a href="/account" className="subtle-link">
+                    ورود و ثبت‌نام در حساب کاربری
+                  </a>
+                  <form
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      void account.signInDemo();
+                    }}
                   >
-                    ورود به حساب نمایشی استاد
-                  </button>
-                </form>
+                    <label>
+                      کد محرمانهٔ ورود ارائه
+                      <input
+                        type="password"
+                        dir="ltr"
+                        autoComplete="one-time-code"
+                        required
+                        minLength={16}
+                        maxLength={128}
+                        value={account.demoCode}
+                        onChange={(event) =>
+                          account.setDemoCode(event.target.value)
+                        }
+                      />
+                    </label>
+                    <button
+                      type="submit"
+                      disabled={account.busy || !account.demoCode}
+                    >
+                      ورود به حساب نمایشی استاد
+                    </button>
+                  </form>
+                </>
+              ) : account.profileRequired ? (
+                <a href="/account" className="subtle-link">
+                  ابتدا اطلاعات حساب کاربری را تکمیل کنید
+                </a>
               ) : (
                 <>
                   <p>
@@ -500,7 +515,8 @@ export function Preview({
               exporting ||
               pending ||
               Boolean(locked) ||
-              (!demo && (!account.remaining || account.busy))
+              (!demo &&
+                (!account.remaining || account.busy || account.profileRequired))
             }
           >
             {exporting

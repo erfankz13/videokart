@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Header } from './Shell';
+import AccountProfile from './AccountProfile';
 import {
   paidPlanNames,
   paymentStatusLabels,
@@ -11,7 +12,7 @@ import {
   type AccountSummary,
 } from './studio/useExportAccount';
 
-type AuthMethods = { otp: boolean; demo: boolean };
+type AuthMethods = { otp: boolean; demo: boolean; password?: boolean };
 type Challenge = { challengeId: string; developmentCode?: string };
 type AccountState =
   | { kind: 'loading' | 'error' }
@@ -110,13 +111,22 @@ function SignIn({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  async function submit(event: FormEvent, demo = false) {
+  async function submit(
+    event: FormEvent<HTMLFormElement>,
+    method: 'otp' | 'demo' | 'password' = 'otp',
+  ) {
     event.preventDefault();
     if (busy) return;
     setError('');
     setBusy(true);
     try {
-      if (demo) {
+      if (method === 'password') {
+        const fields = new FormData(event.currentTarget);
+        await accountRequest('/auth/password/login', {
+          phone: normalizeDigits(String(fields.get('phone') ?? '')),
+          password: fields.get('password'),
+        });
+      } else if (method === 'demo') {
         await accountRequest('/auth/demo/login', { code: demoCode });
       } else if (challenge) {
         await accountRequest('/auth/otp/verify', {
@@ -198,10 +208,46 @@ function SignIn({
       ) : (
         <p>ورود پیامکی فعلاً در دسترس نیست.</p>
       )}
+      {methods.password && (
+        <details>
+          <summary>ورود با شماره موبایل و رمز عبور</summary>
+          <form onSubmit={(event) => void submit(event, 'password')}>
+            <label htmlFor="password-phone">شماره موبایل</label>
+            <input
+              id="password-phone"
+              name="phone"
+              type="tel"
+              autoComplete="username"
+              dir="ltr"
+              maxLength={25}
+              required
+            />
+            <label htmlFor="current-password">رمز عبور</label>
+            <input
+              id="current-password"
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              dir="ltr"
+              maxLength={128}
+              required
+            />
+            <button type="submit" className="primary" disabled={busy}>
+              ورود با رمز عبور
+            </button>
+            {methods.otp && (
+              <p>
+                اگر رمز را فراموش کرده‌اید، با کد پیامکی وارد شوید و رمز جدیدی
+                تنظیم کنید.
+              </p>
+            )}
+          </form>
+        </details>
+      )}
       {methods.demo && (
         <details>
           <summary>ورود با کد ارائه</summary>
-          <form onSubmit={(event) => void submit(event, true)}>
+          <form onSubmit={(event) => void submit(event, 'demo')}>
             <label htmlFor="account-demo-code">کد ارائه</label>
             <input
               id="account-demo-code"
@@ -305,34 +351,36 @@ export default function Account() {
             {signOutError && (
               <p role="alert">خروج انجام نشد. دوباره تلاش کنید.</p>
             )}
-            <section className="account-panel" aria-labelledby="plan-heading">
-              <h2 id="plan-heading">اشتراک و سهمیه</h2>
-              <dl className="account-metrics">
-                <div>
-                  <dt>پلن فعال</dt>
-                  <dd>{planNames[entitlement.plan] ?? entitlement.plan}</dd>
-                </div>
-                <div>
-                  <dt>اعتبار باقی‌مانده</dt>
-                  <dd>
-                    {formatNumber(remaining)} از{' '}
-                    {formatNumber(entitlement.allowance)} ویدیو
-                  </dd>
-                </div>
-                <div>
-                  <dt>پایان اعتبار</dt>
-                  <dd>
-                    {entitlement.expires_at
-                      ? formatDate(new Date(entitlement.expires_at))
-                      : 'بدون تاریخ پایان'}
-                  </dd>
-                </div>
-              </dl>
-              <a href="/pricing" className="subtle-link">
-                مشاهدهٔ تعرفه‌ها
-              </a>
-            </section>
-            <Orders />
+            <AccountProfile>
+              <section className="account-panel" aria-labelledby="plan-heading">
+                <h2 id="plan-heading">اشتراک و سهمیه</h2>
+                <dl className="account-metrics">
+                  <div>
+                    <dt>پلن فعال</dt>
+                    <dd>{planNames[entitlement.plan] ?? entitlement.plan}</dd>
+                  </div>
+                  <div>
+                    <dt>اعتبار باقی‌مانده</dt>
+                    <dd>
+                      {formatNumber(remaining)} از{' '}
+                      {formatNumber(entitlement.allowance)} ویدیو
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>پایان اعتبار</dt>
+                    <dd>
+                      {entitlement.expires_at
+                        ? formatDate(new Date(entitlement.expires_at))
+                        : 'بدون تاریخ پایان'}
+                    </dd>
+                  </div>
+                </dl>
+                <a href="/pricing" className="subtle-link">
+                  مشاهدهٔ تعرفه‌ها
+                </a>
+              </section>
+              <Orders />
+            </AccountProfile>
           </>
         )}
       </main>

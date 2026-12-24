@@ -15,6 +15,14 @@ it('loads the signed-in balance and order history after mobile verification', as
     removeEventListener: vi.fn(),
   }));
   let signedIn = false;
+  let profile = {
+    phone: '09123456789',
+    firstName: '',
+    lastName: '',
+    email: '',
+    hasPassword: false,
+    canSetPassword: true,
+  };
   const fetch = vi.fn((path: string, options?: RequestInit) => {
     switch (path) {
       case '/api/v1/account':
@@ -55,6 +63,23 @@ it('loads the signed-in balance and order history after mobile verification', as
             ends_at: null,
           },
         ]);
+      case '/api/v1/account/profile':
+        if (options?.method === 'POST') {
+          const details = JSON.parse(String(options.body));
+          expect(details).toEqual({
+            firstName: 'تست',
+            lastName: 'کاربر',
+            email: 'test@example.com',
+          });
+          profile = { ...profile, ...details };
+        }
+        return Response.json({ profile });
+      case '/api/v1/account/password':
+        expect(JSON.parse(String(options?.body))).toEqual({
+          password: 'my testing password',
+        });
+        profile = { ...profile, hasPassword: true };
+        return new Response(null, { status: 204 });
       case '/api/v1/auth/logout':
         signedIn = false;
         return new Response(null, { status: 204 });
@@ -73,6 +98,28 @@ it('loads the signed-in balance and order history after mobile verification', as
     target: { value: '١٢٣٤٥٦' },
   });
   fireEvent.click(screen.getByRole('button', { name: 'تأیید و ورود' }));
+
+  fireEvent.change(await screen.findByLabelText('نام'), {
+    target: { value: 'تست' },
+  });
+  expect(screen.queryByRole('table')).toBeNull();
+  fireEvent.change(screen.getByLabelText('نام خانوادگی'), {
+    target: { value: 'کاربر' },
+  });
+  fireEvent.change(screen.getByLabelText('ایمیل'), {
+    target: { value: 'test@example.com' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'ذخیرهٔ اطلاعات' }));
+
+  fireEvent.click(await screen.findByText('ساخت رمز عبور'));
+  fireEvent.change(screen.getByLabelText(/رمز عبور جدید/), {
+    target: { value: 'my testing password' },
+  });
+  fireEvent.change(screen.getByLabelText('تکرار رمز عبور'), {
+    target: { value: 'my testing password' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'ذخیرهٔ رمز عبور' }));
+  expect(await screen.findByText('رمز عبور ذخیره شد.')).toBeDefined();
 
   expect(await screen.findByText('۲۸ از ۳۰ ویدیو')).toBeDefined();
   expect(
