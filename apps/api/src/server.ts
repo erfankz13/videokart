@@ -24,6 +24,7 @@ const app = createApp(
   process.env['VIDEOKART_DEMO_CODE'],
   process.env['VIDEOKART_DEMO_PHONE'],
   createSmsProvider(process.env),
+  process.env['VIDEOKART_TEST_REGISTRATION_PHONE'],
 );
 const server = app.listen(config.API_PORT, config.API_HOST, () => {
   console.info(

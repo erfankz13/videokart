@@ -31,6 +31,7 @@ export function createQuotaRouter(
   pool: Pool,
   sandbox = false,
   sandboxDemoOnly = false,
+  allowTestAccounts = false,
 ) {
   const router = Router();
   router.use(['/account', '/renders'], async (request, response, next) => {
@@ -50,8 +51,8 @@ export function createQuotaRouter(
         u.first_name IS NULL OR u.last_name IS NULL OR u.email IS NULL
       )) AS profile_required
       FROM sessions s JOIN users u ON s.user_id = u.id
-      WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > now()`,
-      [hash(value)],
+      WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > now() AND (NOT u.is_test OR $2)`,
+      [hash(value), allowTestAccounts],
     );
     if (!session.rows[0]) {
       response.status(401).json({ code: 'AUTH_REQUIRED' });

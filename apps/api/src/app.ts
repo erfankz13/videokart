@@ -7,6 +7,7 @@ import { createQuotaRouter } from './quota-router.ts';
 import express, { type ErrorRequestHandler } from 'express';
 import { createStatusRouter, type CheckDatabase } from './status-router.ts';
 import type { SmsOtpOptions } from './sms-provider.ts';
+import { testRegistrationAvailable } from './test-registration.ts';
 
 const handleError: ErrorRequestHandler = (_error, _request, response, next) => {
   if (response.headersSent) {
@@ -29,6 +30,7 @@ export function createApp(
   demoCode?: string,
   demoPhone?: string,
   smsOtp?: SmsOtpOptions,
+  testRegistrationPhone?: string,
 ) {
   const app = express();
   app.disable('x-powered-by');
@@ -41,11 +43,23 @@ export function createApp(
     app.use(express.json({ limit: '8kb' }));
     app.use(
       API_V1_PATH,
-      createAuthRouter(pool, development, demoCode, demoPhone, smsOtp),
+      createAuthRouter(
+        pool,
+        development,
+        demoCode,
+        demoPhone,
+        smsOtp,
+        testRegistrationPhone,
+      ),
     );
     app.use(
       API_V1_PATH,
-      createQuotaRouter(pool, sandboxEnabled, !development || Boolean(smsOtp)),
+      createQuotaRouter(
+        pool,
+        sandboxEnabled,
+        !development || Boolean(smsOtp),
+        testRegistrationAvailable(smsOtp, testRegistrationPhone, demoCode),
+      ),
     );
   }
   if (webRoot) {

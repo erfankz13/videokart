@@ -6,6 +6,7 @@ import { createRateLimiter, hash } from './auth-rate-limits.ts';
 import { normalizePhone, phoneCandidates } from './phone.ts';
 import { mountSmsOtp } from './sms-otp.ts';
 import type { SmsOtpOptions } from './sms-provider.ts';
+import { testRegistrationAvailable } from './test-registration.ts';
 
 const cookieName = 'vk_session';
 const demoAttempts = new Map<string, { count: number; resetAt: number }>();
@@ -39,8 +40,14 @@ export function createAuthRouter(
   demoCode?: string,
   demoPhone?: string,
   smsOtp?: SmsOtpOptions,
+  testRegistrationPhone?: string,
 ) {
   const router = Router();
+  const testRegistrationEnabled = testRegistrationAvailable(
+    smsOtp,
+    testRegistrationPhone,
+    demoCode,
+  );
   const allowAttempt = createRateLimiter(pool);
   router.use('/auth', (_request, response, next) => {
     response.set('Cache-Control', 'no-store');
@@ -50,6 +57,7 @@ export function createAuthRouter(
     response.json({
       otp: development || Boolean(smsOtp),
       password: true,
+      testRegistration: testRegistrationEnabled,
       demo: Boolean(
         demoCode &&
         demoCode.length >= 16 &&
@@ -99,8 +107,8 @@ export function createAuthRouter(
       id: string;
       password_hash: string | null;
     }>(
-      'SELECT id, password_hash FROM users WHERE phone = ANY($1::text[]) AND is_demo = false',
-      [candidates],
+      'SELECT id, password_hash FROM users WHERE phone = ANY($1::text[]) AND is_demo = false AND (NOT is_test OR $2)',
+      [candidates, testRegistrationEnabled],
     );
     const user = result.rows.length === 1 ? result.rows[0] : undefined;
     const valid = await matchesPassword(password, user?.password_hash);
@@ -166,6 +174,43 @@ export function createAuthRouter(
     } catch (error) {
       next(error);
     }
+  });
+
+  router.post('/auth/test-registration', async (request, response) => {
+    if (!testRegistrationEnabled) {
+      response.status(503).json({ code: 'OTP_UNAVAILABLE' });
+      return;
+    }
+    if (!allowedDemoAttempt(request.ip || 'unknown')) {
+      response.status(429).json({ code: 'DEMO_LOGIN_RATE_LIMITED' });
+      return;
+    }
+    const supplied: unknown = request.body?.code;
+    if (
+      typeof supplied !== 'string' ||
+      supplied.length > 128 ||
+      !timingSafeEqual(
+        Buffer.from(hash(supplied)),
+        Buffer.from(hash(demoCode!)),
+      )
+    ) {
+      response.status(401).json({ code: 'INVALID_DEMO_CODE' });
+      return;
+    }
+    const user = await pool.query<{ id: string }>(
+      'INSERT INTO users (id, phone, is_test) VALUES ($1, $2, true) ON CONFLICT (phone) DO UPDATE SET phone = EXCLUDED.phone WHERE users.is_test = true AND users.is_demo = false RETURNING id',
+      [randomUUID(), testRegistrationPhone],
+    );
+    if (!user.rows[0]) {
+      response.status(409).json({ code: 'DEMO_ACCOUNT_CONFLICT' });
+      return;
+    }
+    const userId = user.rows[0].id;
+    await pool.query(
+      'INSERT INTO entitlements (id, user_id) VALUES ($1, $2) ON CONFLICT (user_id) DO NOTHING',
+      [randomUUID(), userId],
+    );
+    await createSession(userId, request, response, true);
   });
 
   if (smsOtp) mountSmsOtp(router, pool, smsOtp, createSession);

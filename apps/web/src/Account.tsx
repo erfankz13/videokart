@@ -12,7 +12,12 @@ import {
   type AccountSummary,
 } from './studio/useExportAccount';
 
-type AuthMethods = { otp: boolean; demo: boolean; password?: boolean };
+type AuthMethods = {
+  otp: boolean;
+  demo: boolean;
+  password?: boolean;
+  testRegistration?: boolean;
+};
 type Challenge = { challengeId: string; developmentCode?: string };
 type AccountState =
   | { kind: 'loading' | 'error' }
@@ -113,7 +118,7 @@ function SignIn({
 
   async function submit(
     event: FormEvent<HTMLFormElement>,
-    method: 'otp' | 'demo' | 'password' = 'otp',
+    method: 'otp' | 'demo' | 'password' | 'test-registration' = 'otp',
   ) {
     event.preventDefault();
     if (busy) return;
@@ -128,6 +133,8 @@ function SignIn({
         });
       } else if (method === 'demo') {
         await accountRequest('/auth/demo/login', { code: demoCode });
+      } else if (method === 'test-registration') {
+        await accountRequest('/auth/test-registration', { code: demoCode });
       } else if (challenge) {
         await accountRequest('/auth/otp/verify', {
           challengeId: challenge.challengeId,
@@ -246,6 +253,32 @@ function SignIn({
                 تنظیم کنید.
               </p>
             )}
+          </form>
+        </details>
+      )}
+      {methods.testRegistration && (
+        <details>
+          <summary>ثبت‌نام آزمایشی</summary>
+          <p>
+            با کد ارائه، ثبت‌نام و پروفایل را روی یک حساب تست جداگانه امتحان
+            کنید.
+          </p>
+          <form onSubmit={(event) => void submit(event, 'test-registration')}>
+            <label htmlFor="test-registration-code">
+              کد ارائه برای ثبت‌نام آزمایشی
+            </label>
+            <input
+              id="test-registration-code"
+              type="password"
+              dir="ltr"
+              maxLength={128}
+              value={demoCode}
+              onChange={(event) => setDemoCode(event.target.value)}
+              required
+            />
+            <button type="submit" className="primary" disabled={busy}>
+              شروع ثبت‌نام آزمایشی
+            </button>
           </form>
         </details>
       )}
