@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 
 const messages: Record<string, string> = {
+  PAYMENT_GATEWAY_UNAVAILABLE:
+    'ارتباط با درگاه آزمایشی زرین‌پال برقرار نشد. دوباره تلاش کنید.',
   AUTH_REQUIRED: 'برای ساخت ویدیو وارد حساب شوید.',
   QUOTA_EXHAUSTED: 'سهمیهٔ ساخت ویدیو تمام شده است.',
   INVALID_RESERVATION:

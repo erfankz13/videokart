@@ -46,8 +46,9 @@ export function createQuotaRouter(
       user_id: string;
       profile_required: boolean;
       is_demo: boolean;
+      is_test: boolean;
     }>(
-      `SELECT s.id, s.user_id, u.is_demo, (NOT u.is_demo AND (
+      `SELECT s.id, s.user_id, u.is_demo, u.is_test, (NOT u.is_demo AND (
         u.first_name IS NULL OR u.last_name IS NULL OR u.email IS NULL
       )) AS profile_required
       FROM sessions s JOIN users u ON s.user_id = u.id
@@ -62,7 +63,10 @@ export function createQuotaRouter(
     response.locals.sessionId = session.rows[0].id;
     response.locals.profileRequired = session.rows[0].profile_required;
     response.locals.sandboxEnabled =
-      sandbox && (!sandboxDemoOnly || session.rows[0].is_demo);
+      sandbox &&
+      (!sandboxDemoOnly ||
+        session.rows[0].is_demo ||
+        (allowTestAccounts && session.rows[0].is_test));
     next();
   });
   router.post(
@@ -75,7 +79,7 @@ export function createQuotaRouter(
       next();
     },
   );
-  mountSandbox(router, pool);
+  mountSandbox(router, pool, sandbox);
   mountAccountProfile(router, pool);
   router.get('/account', async (_request, response, next) => {
     try {

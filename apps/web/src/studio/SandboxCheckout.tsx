@@ -17,17 +17,20 @@ export type SandboxPayment = {
   starts_at: string | null;
   created_at: string;
   ends_at: string | null;
+  ref_id?: string | null;
 };
 
 export function SandboxCheckout({
-  onChange,
   initialPlan,
 }: {
-  onChange: () => Promise<void>;
   initialPlan?: keyof typeof paidPlanNames;
 }) {
   const [history, setHistory] = useState<SandboxPayment[]>([]);
-  const [order, setOrder] = useState<{ id: string; amount: number }>();
+  const [order, setOrder] = useState<{
+    id: string;
+    amount: number;
+    paymentUrl: string;
+  }>();
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
@@ -59,9 +62,12 @@ export function SandboxCheckout({
     initialStarted.current = true;
     lock.current = true;
     setBusy(true);
-    void accountRequest<{ id: string; amount: number }>('/account/checkout', {
-      plan: initialPlan,
-    })
+    void accountRequest<{ id: string; amount: number; paymentUrl: string }>(
+      '/account/checkout',
+      {
+        plan: initialPlan,
+      },
+    )
       .then(setOrder)
       .catch((error: unknown) =>
         setMessage(
@@ -80,26 +86,16 @@ export function SandboxCheckout({
       {order ? (
         <>
           <p>مبلغ آزمایشی: {order.amount.toLocaleString('fa-IR')} تومان</p>
-          {(['paid', 'failed', 'cancelled'] as const).map((outcome) => (
-            <button
-              type="button"
-              key={outcome}
-              disabled={busy}
-              onClick={() =>
-                void run(async () => {
-                  const result = await accountRequest<{ status: string }>(
-                    '/account/checkout/' + order.id + '/resolve',
-                    { outcome },
-                  );
-                  setOrder(undefined);
-                  setMessage(paymentStatusLabels[result.status] ?? '');
-                  await onChange();
-                })
-              }
-            >
-              {paymentStatusLabels[outcome]}
-            </button>
-          ))}
+          <a className="primary" href={order.paymentUrl}>
+            ورود به درگاه آزمایشی زرین‌پال
+          </a>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => setOrder(undefined)}
+          >
+            بازگشت به انتخاب پلن
+          </button>{' '}
         </>
       ) : (
         plans.map((plan) => (
@@ -110,10 +106,11 @@ export function SandboxCheckout({
             onClick={() =>
               void run(async () => {
                 setOrder(
-                  await accountRequest<{ id: string; amount: number }>(
-                    '/account/checkout',
-                    { plan },
-                  ),
+                  await accountRequest<{
+                    id: string;
+                    amount: number;
+                    paymentUrl: string;
+                  }>('/account/checkout', { plan }),
                 );
               })
             }

@@ -88,6 +88,7 @@ function Orders() {
                 <th scope="col">تاریخ ثبت</th>
                 <th scope="col">مبلغ</th>
                 <th scope="col">وضعیت</th>
+                <th scope="col">شماره پیگیری</th>
                 <th scope="col">دورهٔ اشتراک</th>
               </tr>
             </thead>
@@ -98,6 +99,7 @@ function Orders() {
                   <td>{formatDate(new Date(order.created_at))}</td>
                   <td>{formatNumber(order.amount)} تومان</td>
                   <td>{paymentStatusLabels[order.status] ?? 'نامشخص'}</td>
+                  <td dir="ltr">{order.ref_id ?? '—'}</td>
                   <td>
                     {order.starts_at && order.ends_at
                       ? `${formatDate(new Date(order.starts_at))} تا ${formatDate(new Date(order.ends_at))}`
@@ -456,6 +458,12 @@ export default function Account() {
             </button>
           )}
         </div>
+        {new URLSearchParams(location.search).has('payment') && (
+          <p role="status">
+            از درگاه آزمایشی برگشتید. نتیجه تأیید پرداخت و شماره پیگیری را در
+            سوابق سفارش مشاهده کنید.
+          </p>
+        )}
         {account.kind === 'loading' && <p role="status">در حال بررسی حساب…</p>}
         {account.kind === 'error' && (
           <div role="alert">

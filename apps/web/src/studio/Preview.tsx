@@ -574,10 +574,7 @@ export function Preview({
           )}
           {checkout && (
             <Modal title="پرداخت آزمایشی" onClose={() => setCheckout(false)}>
-              <SandboxCheckout
-                onChange={account.refresh}
-                {...(initialPlan ? { initialPlan } : {})}
-              />
+              <SandboxCheckout {...(initialPlan ? { initialPlan } : {})} />
             </Modal>
           )}
           {exportError && (
