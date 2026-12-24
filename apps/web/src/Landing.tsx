@@ -34,7 +34,11 @@ export default function Landing() {
               <img src="/aurora/perfume.webp" alt="شیشهٔ عطر طلایی" />
             </div>
             <div className="product-card phones">
-              <img src="/aurora/headphones.webp" alt="هدفون بنفش" />
+              <img
+                fetchPriority="high"
+                src="/aurora/headphones.webp"
+                alt="هدفون بنفش"
+              />
               <strong dir="ltr">AURA 01</strong>
               <span>هدفون بی‌سیم</span>
             </div>

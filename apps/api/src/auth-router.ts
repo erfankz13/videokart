@@ -15,7 +15,7 @@ function sendSession(token: string, request: Request, response: Response) {
   response.cookie(cookieName, token, {
     httpOnly: true,
     sameSite: 'lax',
-    secure: request.secure,
+    secure: request.secure || request.hostname === 'videokart.ir',
     maxAge: 30 * 24 * 60 * 60 * 1000,
     path: '/',
   });
@@ -298,7 +298,7 @@ export function createAuthRouter(
       response.clearCookie(cookieName, {
         httpOnly: true,
         sameSite: 'lax',
-        secure: request.secure,
+        secure: request.secure || request.hostname === 'videokart.ir',
         path: '/',
       });
       response.status(204).end();

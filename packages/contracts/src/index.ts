@@ -1,5 +1,8 @@
 import { z } from 'zod';
 
+// Avoid dynamic code generation under the browser's script policy.
+if ('document' in globalThis) z.config({ jitless: true });
+
 export const API_V1_PATH = '/api/v1';
 export const HEALTH_ROUTE = '/health';
 export const READY_ROUTE = '/ready';

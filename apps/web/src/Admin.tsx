@@ -81,6 +81,12 @@ export default function Admin() {
         setMember(undefined);
       }
       const response = await send('list', { view, page, search });
+      if (response.status === 429) {
+        setMessage(
+          'تلاش‌های ناموفق زیاد بود. یک دقیقه دیگر دوباره امتحان کنید.',
+        );
+        return;
+      }
       if (response.status === 401) {
         setData(undefined);
         setKey('');

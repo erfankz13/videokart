@@ -27,8 +27,18 @@ const active = `p.id AS period, coalesce(p.plan,e.plan) AS plan,
 
 export function adminRouter(pool: Pool, key?: string) {
   const router = Router();
+  const failures = new Map<string, { until: number; count: number }>();
   router.use((req, res, next) => {
     res.set('Cache-Control', 'no-store');
+    const ip = req.ip ?? 'unknown';
+    const now = Date.now();
+    const last = failures.get(ip);
+    if (last && last.until > now && last.count >= 10) {
+      res
+        .set('Retry-After', String(Math.ceil((last.until - now) / 1000)))
+        .sendStatus(429);
+      return;
+    }
     const input = Buffer.from(req.get('authorization') ?? '');
     const expected = Buffer.from('Bearer ' + key);
     if (
@@ -37,6 +47,17 @@ export function adminRouter(pool: Pool, key?: string) {
       input.length !== expected.length ||
       !timingSafeEqual(input, expected)
     ) {
+      const entry =
+        last && last.until > now ? last : { until: now + 60000, count: 0 };
+      if (failures.size >= 5000 && !last) {
+        for (const [k, v] of failures) if (v.until <= now) failures.delete(k);
+        if (failures.size >= 5000) {
+          res.sendStatus(429);
+          return;
+        }
+      }
+      failures.set(ip, entry);
+      entry.count++;
       res.sendStatus(401);
       return;
     }

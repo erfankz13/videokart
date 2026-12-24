@@ -1,13 +1,30 @@
-import Diagnostics from './Diagnostics';
-import Admin from './Admin';
+import { lazy, Suspense } from 'react';
+const Diagnostics = lazy(() => import('./Diagnostics'));
+const Admin = lazy(() => import('./Admin'));
 import Policies from './Policies';
-import Account from './Account';
+const Account = lazy(() => import('./Account'));
 import Landing from './Landing';
 import Pricing from './Pricing';
-import Studio from './studio/Studio';
+const Studio = lazy(() => import('./studio/Studio'));
 
-export default function App() {
-  const path = window.location.pathname.replace(/\/$/, '');
+export default function App({
+  path = window.location.pathname,
+}: {
+  path?: string;
+}) {
+  return (
+    <Suspense
+      fallback={
+        <main className="wrap workspace" role="status">
+          در حال بارگذاری…
+        </main>
+      }
+    >
+      <Route path={path.toLowerCase().replace(/\/$/, '')} />
+    </Suspense>
+  );
+}
+function Route({ path }: { path: string }) {
   if (path === '/studio') return <Studio />;
   if (path === '/admin') return <Admin />;
   if (path === '/terms' || path === '/privacy' || path === '/refund')

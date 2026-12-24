@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useSyncExternalStore,
   useLayoutEffect,
   useRef,
   useState,
@@ -16,9 +17,16 @@ export function Mark() {
   );
 }
 
+const subscribe = () => () => undefined;
 function ThemeSwitch() {
+  const mounted = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false,
+  );
   const [theme, setTheme] = useState<'dark' | 'light' | null>(() => {
     try {
+      if (typeof window === 'undefined') return null;
       const value = localStorage.getItem('videokart.theme');
       if (value === 'dark' || value === 'light') return value;
     } catch {
@@ -27,7 +35,9 @@ function ThemeSwitch() {
     return null;
   });
   const [system, setSystem] = useState(
-    () => window.matchMedia('(prefers-color-scheme: dark)').matches,
+    () =>
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-color-scheme: dark)').matches,
   );
   useEffect(() => {
     const query = window.matchMedia('(prefers-color-scheme: dark)');
@@ -35,10 +45,10 @@ function ThemeSwitch() {
     query.addEventListener('change', change);
     return () => query.removeEventListener('change', change);
   }, []);
-  const active = theme ?? (system ? 'dark' : 'light');
+  const active = mounted ? (theme ?? (system ? 'dark' : 'light')) : 'light';
   useLayoutEffect(() => {
-    document.documentElement.dataset.theme = active;
-  }, [active]);
+    if (mounted) document.documentElement.dataset.theme = active;
+  }, [active, mounted]);
   function toggle() {
     const next = active === 'dark' ? 'light' : 'dark';
     setTheme(next);

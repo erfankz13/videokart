@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { adminRouter } from './admin.ts';
-import { join } from 'node:path';
+import { headers, apiGuard, site } from './site.ts';
 import { API_V1_PATH } from '@videokart/contracts';
 import type { Pool } from 'pg';
 import { createAuthRouter } from './auth-router.ts';
@@ -16,6 +16,15 @@ const handleError: ErrorRequestHandler = (_error, _request, response, next) => {
     return;
   }
 
+  if (
+    _error?.type === 'entity.parse.failed' ||
+    _error?.type === 'entity.too.large'
+  ) {
+    response
+      .status(_error.type === 'entity.too.large' ? 413 : 400)
+      .json({ code: 'INVALID_BODY' });
+    return;
+  }
   const requestId = randomUUID();
   console.error(`Unexpected API error (request ${requestId}).`);
   response.status(500).json({ code: 'INTERNAL_ERROR', requestId });
@@ -37,7 +46,8 @@ export function createApp(
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
-  app.use(API_V1_PATH, createStatusRouter(checkDatabase));
+  app.use(headers);
+  app.use(API_V1_PATH, apiGuard, createStatusRouter(checkDatabase));
   app.get(API_V1_PATH + '/presentation', (_req, res) => {
     res.set('Cache-Control', 'no-store').json({ enabled: demo });
   });
@@ -65,34 +75,7 @@ export function createApp(
       ),
     );
   }
-  if (webRoot) {
-    // Serve the SPA shell for every client-side route.
-    app.get(
-      [
-        '/',
-        '/studio',
-        '/diagnostics',
-        '/pricing',
-        '/account',
-        '/admin',
-        '/terms',
-        '/privacy',
-        '/refund',
-      ],
-      (_request, response) => {
-        response.set('Cache-Control', 'no-cache');
-        response.sendFile('index.html', { root: webRoot });
-      },
-    );
-    app.use(
-      '/assets',
-      express.static(join(webRoot, 'assets'), {
-        immutable: true,
-        maxAge: '1y',
-      }),
-    );
-    app.use(express.static(webRoot, { index: false, redirect: false }));
-  }
+  if (webRoot) app.use(site(webRoot));
   app.use((_request, response) => {
     response.status(404).json({ code: 'NOT_FOUND', requestId: randomUUID() });
   });
