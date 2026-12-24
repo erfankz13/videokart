@@ -100,7 +100,7 @@ export default function Studio() {
   return (
     <>
       <Header studio />
-      <main className="wrap workspace">
+      <main className="wrap workspace" id="studio-start">
         <div className="page-title">
           <div>
             <div className="breadcrumb">
@@ -129,6 +129,9 @@ export default function Studio() {
           </ol>
         </nav>
         <div className="studio-grid studio-flow">
+          <a className="jump-preview" href="#studio-preview">
+            مشاهدهٔ پیش‌نمایش ↓
+          </a>
           <section
             className="panel editor studio-stage"
             id="studio-panel-0"

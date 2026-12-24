@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { adminRouter } from './admin.ts';
 import { join } from 'node:path';
 import { API_V1_PATH } from '@videokart/contracts';
 import type { Pool } from 'pg';
@@ -31,6 +32,7 @@ export function createApp(
   demoPhone?: string,
   smsOtp?: SmsOtpOptions,
   testRegistrationPhone?: string,
+  adminKey = process.env['VIDEOKART_ADMIN_KEY'],
 ) {
   const app = express();
   app.disable('x-powered-by');
@@ -41,6 +43,7 @@ export function createApp(
   });
   if (pool) {
     app.use(express.json({ limit: '8kb' }));
+    app.use(API_V1_PATH + '/admin', adminRouter(pool, adminKey));
     app.use(
       API_V1_PATH,
       createAuthRouter(
@@ -65,7 +68,17 @@ export function createApp(
   if (webRoot) {
     // Serve the SPA shell for every client-side route.
     app.get(
-      ['/', '/studio', '/diagnostics', '/pricing', '/account'],
+      [
+        '/',
+        '/studio',
+        '/diagnostics',
+        '/pricing',
+        '/account',
+        '/admin',
+        '/terms',
+        '/privacy',
+        '/refund',
+      ],
       (_request, response) => {
         response.set('Cache-Control', 'no-cache');
         response.sendFile('index.html', { root: webRoot });

@@ -82,7 +82,17 @@ export function SandboxCheckout({
 
   return (
     <div>
-      <p>محیط آزمایشی است و مبلغی دریافت نمی‌شود.</p>
+      <p>
+        محیط آزمایشی است و مبلغی دریافت نمی‌شود.{' '}
+        <a
+          className="landing-pricing-link"
+          href="/refund"
+          target="_blank"
+          rel="noopener"
+        >
+          بازگشت وجه
+        </a>
+      </p>
       {order ? (
         <>
           <p>مبلغ آزمایشی: {order.amount.toLocaleString('fa-IR')} تومان</p>

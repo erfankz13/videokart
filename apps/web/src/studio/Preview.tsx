@@ -306,6 +306,7 @@ export function Preview({
   return (
     <>
       <section
+        id="studio-preview"
         className="panel preview-panel studio-preview"
         aria-label="پیش‌نمایش ویدیو"
       >
@@ -376,6 +377,9 @@ export function Preview({
             </div>
           </Modal>
         )}
+        <a className="jump-preview return-editor" href="#studio-start">
+          بازگشت به تنظیمات ↑
+        </a>
       </section>
       <section
         className="panel editor studio-stage"
