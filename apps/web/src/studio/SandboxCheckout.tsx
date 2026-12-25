@@ -26,7 +26,7 @@ export function SandboxCheckout({
   live = false,
 }: {
   live?: boolean;
-  initialPlan?: keyof typeof paidPlanNames | 'test';
+  initialPlan?: keyof typeof paidPlanNames;
 }) {
   const [history, setHistory] = useState<SandboxPayment[]>([]);
   const [order, setOrder] = useState<{
