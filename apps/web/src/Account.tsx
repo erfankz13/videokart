@@ -407,10 +407,19 @@ function SignIn({
               ورود با رمز عبور <ArrowLeft size={17} />
             </button>
             {methods.otp && (
-              <p>
-                اگر رمز را فراموش کرده‌اید، با کد پیامکی وارد شوید و رمز جدیدی
-                تنظیم کنید.
-              </p>
+              <button
+                type="button"
+                className="studio-secondary"
+                disabled={busy}
+                onClick={() => {
+                  setMethod('otp');
+                  setChallenge(undefined);
+                  setCode('');
+                  setError('');
+                }}
+              >
+                فراموشی رمز عبور؟ بازیابی با کد پیامکی
+              </button>
             )}
           </form>
         )}

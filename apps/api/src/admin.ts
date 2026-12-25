@@ -70,9 +70,20 @@ export function adminRouter(pool: Pool, key?: string) {
       return;
     }
     const { view, search, page } = parsed.data;
-    const stats =
-      await pool.query(`SELECT (SELECT count(*) FROM users) AS users,count(*) AS orders,
- count(*) FILTER(WHERE status='paid') AS paid, coalesce(sum(amount) FILTER(WHERE status='paid' AND authority LIKE 'A%'),0) AS total FROM sandbox_orders`);
+    const stats = await pool.query(`SELECT
+ (SELECT count(*) FROM users) AS users,
+ (SELECT count(*) FROM users u LEFT JOIN entitlements e ON e.user_id=u.id
+   LEFT JOIN LATERAL (SELECT ends_at FROM sandbox_orders WHERE user_id=u.id AND status='paid'
+     AND starts_at<=now() AND ends_at>now() ORDER BY starts_at LIMIT 1) p ON true
+   WHERE coalesce(p.ends_at,e.expires_at)>now()) AS active,
+ count(*) AS orders,
+ count(*) FILTER(WHERE status='paid') AS paid,
+ count(*) FILTER(WHERE status='pending') AS pending,
+ count(*) FILTER(WHERE status='cancelled') AS cancelled,
+ coalesce(sum(amount) FILTER(WHERE status='paid' AND authority LIKE 'A%'),0) AS total,
+ coalesce(sum(amount) FILTER(WHERE status='paid' AND authority LIKE 'A%' AND created_at>=date_trunc('month',now())),0) AS month,
+ coalesce(sum(amount) FILTER(WHERE status='paid' AND authority LIKE 'A%' AND created_at>=current_date),0) AS today
+ FROM sandbox_orders`);
     const common = `u.id::text,u.phone,u.first_name,u.last_name,u.email`;
     const sql =
       view === 'users'

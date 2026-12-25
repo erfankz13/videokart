@@ -25,7 +25,18 @@ type View = 'users' | 'orders';
 type Report = {
   items: (Member | Order)[];
   more: boolean;
-  stats: Record<'users' | 'orders' | 'paid' | 'total', string>;
+  stats: Record<
+    | 'users'
+    | 'active'
+    | 'orders'
+    | 'paid'
+    | 'pending'
+    | 'cancelled'
+    | 'total'
+    | 'month'
+    | 'today',
+    string
+  >;
   view: View;
   page: number;
   search: string;
@@ -150,10 +161,15 @@ export default function Admin() {
             <section className="metrics">
               {(
                 [
-                  ['users', 'کاربر'],
-                  ['orders', 'سفارش'],
+                  ['users', 'کل کاربران'],
+                  ['active', 'اشتراک فعال'],
+                  ['orders', 'کل سفارش‌ها'],
                   ['paid', 'پرداخت موفق'],
-                  ['total', 'مجموع واقعی (تومان)'],
+                  ['pending', 'در انتظار پرداخت'],
+                  ['cancelled', 'لغوشده'],
+                  ['total', 'فروش واقعی کل (تومان)'],
+                  ['month', 'فروش این ماه (تومان)'],
+                  ['today', 'فروش امروز (تومان)'],
                 ] as const
               ).map(([field, label]) => (
                 <div key={field} className="panel">
@@ -162,7 +178,10 @@ export default function Admin() {
                 </div>
               ))}
             </section>
-            <p>مجموع درآمد فقط پرداخت‌های واقعی تأییدشده را نشان می‌دهد.</p>
+            <p>
+              آمار فروش فقط پرداخت‌های واقعی تأییدشده را محاسبه می‌کند؛
+              پرداخت‌های آزمایشی در این مبالغ وارد نمی‌شوند.
+            </p>
             <div className="console-row">
               <div className="vk-mode">
                 {(['users', 'orders'] as const).map((view) => (
