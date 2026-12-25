@@ -260,7 +260,8 @@ export default function Admin() {
                     <div>
                       <strong>
                         {item.live ? 'واقعی' : 'آزمایشی'} ·{' '}
-                        {paymentStatusLabels[item.status]} · {item.plan}
+                        {paymentStatusLabels[item.status]} ·{' '}
+                        {item.amount === 1000 ? 'Basic (تست)' : item.plan}
                       </strong>
                       <bdi>{item.phone}</bdi>
                       {date(item.created_at)}

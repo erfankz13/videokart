@@ -94,8 +94,10 @@ function Orders() {
               {orders.map((order) => (
                 <tr key={order.id}>
                   <td>
-                    {paidPlanNames[order.plan]} ·{' '}
-                    {order.live ? 'واقعی' : 'آزمایشی'}
+                    {order.amount === 1000
+                      ? 'Basic (تست)'
+                      : paidPlanNames[order.plan]}{' '}
+                    · {order.live ? 'واقعی' : 'آزمایشی'}
                   </td>
                   <td>{formatDate(new Date(order.created_at))}</td>
                   <td>{formatNumber(order.amount)} تومان</td>

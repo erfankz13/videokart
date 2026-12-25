@@ -35,8 +35,10 @@ export function Preview({
   const account = useExportAccount();
   const [checkout, setCheckout] = useState(false);
   const planParam = new URLSearchParams(location.search).get('plan');
-  const initialPlan: 'basic' | 'pro' | undefined =
-    planParam === 'basic' || planParam === 'pro' ? planParam : undefined;
+  const initialPlan: 'basic' | 'pro' | 'test' | undefined =
+    planParam === 'basic' || planParam === 'pro' || planParam === 'test'
+      ? planParam
+      : undefined;
   const checkoutAutoOpened = useRef(false);
   const [download, setDownload] = useState<{
     blob: Blob;

@@ -64,11 +64,15 @@ export function mountSandbox(router: Router, pool: Pool, enabled: boolean) {
     }
     const live = response.locals.livePayment === true;
     const plan: unknown = request.body?.plan;
-    if (plan !== 'basic' && plan !== 'pro') {
+    if (plan !== 'basic' && plan !== 'pro' && !(plan === 'test' && live)) {
       response.status(400).json({ code: 'INVALID_PLAN' });
       return;
     }
-    const { amount, allowance } = plans[plan];
+    const { amount, allowance } =
+      plan === 'test'
+        ? { amount: 1000, allowance: 1 }
+        : plans[plan as keyof typeof plans];
+    const storedPlan = plan === 'test' ? 'basic' : plan;
     const id = randomUUID();
     let authority: string;
     try {
@@ -97,7 +101,7 @@ export function mountSandbox(router: Router, pool: Pool, enabled: boolean) {
     }
     await pool.query(
       'INSERT INTO sandbox_orders (id, user_id, plan, amount, allowance, authority) VALUES ($1, $2, $3, $4, $5, $6)',
-      [id, response.locals.userId, plan, amount, allowance, authority],
+      [id, response.locals.userId, storedPlan, amount, allowance, authority],
     );
     response.status(201).json({
       id,

@@ -26,7 +26,7 @@ export function SandboxCheckout({
   live = false,
 }: {
   live?: boolean;
-  initialPlan?: keyof typeof paidPlanNames;
+  initialPlan?: keyof typeof paidPlanNames | 'test';
 }) {
   const [history, setHistory] = useState<SandboxPayment[]>([]);
   const [order, setOrder] = useState<{
@@ -145,8 +145,9 @@ export function SandboxCheckout({
         <ul>
           {history.map((item) => (
             <li key={item.id}>
-              {paidPlanNames[item.plan]} · {item.amount.toLocaleString('fa-IR')}{' '}
-              تومان · {item.live ? 'واقعی' : 'آزمایشی'} ·{' '}
+              {item.amount === 1000 ? 'Basic (تست)' : paidPlanNames[item.plan]}{' '}
+              · {item.amount.toLocaleString('fa-IR')} تومان ·{' '}
+              {item.live ? 'واقعی' : 'آزمایشی'} ·{' '}
               {paymentStatusLabels[item.status]}
               {item.starts_at &&
                 ` · شروع ${new Date(item.starts_at).toLocaleDateString('fa-IR')}`}
