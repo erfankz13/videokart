@@ -72,13 +72,13 @@ export function adminRouter(pool: Pool, key?: string) {
     const { view, search, page } = parsed.data;
     const stats =
       await pool.query(`SELECT (SELECT count(*) FROM users) AS users,count(*) AS orders,
- count(*) FILTER(WHERE status='paid') AS paid, coalesce(sum(amount) FILTER(WHERE status='paid'),0) AS total FROM sandbox_orders`);
+ count(*) FILTER(WHERE status='paid') AS paid, coalesce(sum(amount) FILTER(WHERE status='paid' AND authority LIKE 'A%'),0) AS total FROM sandbox_orders`);
     const common = `u.id::text,u.phone,u.first_name,u.last_name,u.email`;
     const sql =
       view === 'users'
         ? `SELECT u.id,u.phone,u.first_name,u.last_name,u.email,u.is_demo,u.is_test,u.created_at,${active} ${current}
  WHERE strpos(lower(concat_ws(' ',${common})),lower($1))>0 ORDER BY u.created_at DESC,u.id`
-        : `SELECT o.id,u.phone,o.plan,o.created_at,o.status,o.amount,o.ref_id,o.starts_at,o.ends_at FROM sandbox_orders o JOIN users u ON u.id=o.user_id
+        : `SELECT o.id,u.phone,o.plan,o.created_at,o.status,o.amount,o.ref_id,COALESCE(o.authority LIKE 'A%',false) AS live,o.starts_at,o.ends_at FROM sandbox_orders o JOIN users u ON u.id=o.user_id
  WHERE strpos(lower(concat_ws(' ',${common},o.id::text,o.ref_id)),lower($1))>0 ORDER BY o.created_at DESC,o.id`;
     const { rows } = await pool.query(sql + ' LIMIT 21 OFFSET $2', [
       search,

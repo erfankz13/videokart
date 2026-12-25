@@ -17,12 +17,15 @@ export type SandboxPayment = {
   starts_at: string | null;
   created_at: string;
   ends_at: string | null;
+  live?: boolean;
   ref_id?: string | null;
 };
 
 export function SandboxCheckout({
   initialPlan,
+  live = false,
 }: {
+  live?: boolean;
   initialPlan?: keyof typeof paidPlanNames;
 }) {
   const [history, setHistory] = useState<SandboxPayment[]>([]);
@@ -83,7 +86,9 @@ export function SandboxCheckout({
   return (
     <div>
       <p>
-        محیط آزمایشی است و مبلغی دریافت نمی‌شود.{' '}
+        {live
+          ? 'مبلغ سفارش پس از تأیید شما در درگاه پرداخت دریافت می‌شود.'
+          : 'محیط آزمایشی است و مبلغی دریافت نمی‌شود.'}{' '}
         <a
           className="landing-pricing-link"
           href="/refund"
@@ -95,9 +100,9 @@ export function SandboxCheckout({
       </p>
       {order ? (
         <>
-          <p>مبلغ آزمایشی: {order.amount.toLocaleString('fa-IR')} تومان</p>
+          <p>مبلغ سفارش: {order.amount.toLocaleString('fa-IR')} تومان</p>
           <a className="primary" href={order.paymentUrl}>
-            ورود به درگاه آزمایشی زرین‌پال
+            ورود به درگاه زرین‌پال
           </a>
           <button
             type="button"
@@ -133,7 +138,7 @@ export function SandboxCheckout({
         ))
       )}
       {message && <p role="status">{message}</p>}
-      <h3>تاریخچهٔ پرداخت آزمایشی</h3>
+      <h3>تاریخچهٔ پرداخت</h3>
       {history.length === 0 ? (
         <p>هنوز پرداختی ثبت نشده است.</p>
       ) : (
@@ -141,7 +146,8 @@ export function SandboxCheckout({
           {history.map((item) => (
             <li key={item.id}>
               {paidPlanNames[item.plan]} · {item.amount.toLocaleString('fa-IR')}{' '}
-              تومان · {paymentStatusLabels[item.status]}
+              تومان · {item.live ? 'واقعی' : 'آزمایشی'} ·{' '}
+              {paymentStatusLabels[item.status]}
               {item.starts_at &&
                 ` · شروع ${new Date(item.starts_at).toLocaleDateString('fa-IR')}`}
             </li>

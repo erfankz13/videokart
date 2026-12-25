@@ -532,8 +532,11 @@ export function Preview({
             </div>
           )}
           {checkout && (
-            <Modal title="پرداخت آزمایشی" onClose={() => setCheckout(false)}>
-              <SandboxCheckout {...(initialPlan ? { initialPlan } : {})} />
+            <Modal title="پرداخت اشتراک" onClose={() => setCheckout(false)}>
+              <SandboxCheckout
+                live={account.livePayment}
+                {...(initialPlan ? { initialPlan } : {})}
+              />
             </Modal>
           )}
           {exportError && (

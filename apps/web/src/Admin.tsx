@@ -153,7 +153,7 @@ export default function Admin() {
                   ['users', 'کاربر'],
                   ['orders', 'سفارش'],
                   ['paid', 'پرداخت موفق'],
-                  ['total', 'مجموع آزمایشی (تومان)'],
+                  ['total', 'مجموع واقعی (تومان)'],
                 ] as const
               ).map(([field, label]) => (
                 <div key={field} className="panel">
@@ -162,7 +162,7 @@ export default function Admin() {
                 </div>
               ))}
             </section>
-            <p>همهٔ تراکنش‌ها آزمایشی هستند و درآمد واقعی محسوب نمی‌شوند.</p>
+            <p>مجموع درآمد فقط پرداخت‌های واقعی تأییدشده را نشان می‌دهد.</p>
             <div className="console-row">
               <div className="vk-mode">
                 {(['users', 'orders'] as const).map((view) => (
@@ -259,6 +259,7 @@ export default function Admin() {
                   <>
                     <div>
                       <strong>
+                        {item.live ? 'واقعی' : 'آزمایشی'} ·{' '}
                         {paymentStatusLabels[item.status]} · {item.plan}
                       </strong>
                       <bdi>{item.phone}</bdi>

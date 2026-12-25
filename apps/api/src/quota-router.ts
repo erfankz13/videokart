@@ -1,6 +1,6 @@
 import { randomUUID, createHash } from 'node:crypto';
 import { Router } from 'express';
-import { mountSandbox } from './sandbox.ts';
+import { mountSandbox, livePaymentsEnabled } from './sandbox.ts';
 import { mountAccountProfile } from './account-profile.ts';
 import type { Pool, PoolClient } from 'pg';
 
@@ -62,11 +62,16 @@ export function createQuotaRouter(
     response.locals.userId = session.rows[0].user_id;
     response.locals.sessionId = session.rows[0].id;
     response.locals.profileRequired = session.rows[0].profile_required;
+    response.locals.livePayment =
+      livePaymentsEnabled() &&
+      !session.rows[0].is_demo &&
+      !session.rows[0].is_test;
     response.locals.sandboxEnabled =
-      sandbox &&
-      (!sandboxDemoOnly ||
-        session.rows[0].is_demo ||
-        (allowTestAccounts && session.rows[0].is_test));
+      response.locals.livePayment ||
+      (sandbox &&
+        (!sandboxDemoOnly ||
+          session.rows[0].is_demo ||
+          (allowTestAccounts && session.rows[0].is_test)));
     next();
   });
   router.post(
@@ -88,6 +93,7 @@ export function createQuotaRouter(
         response.json({
           entitlement: paid,
           sandbox: response.locals.sandboxEnabled,
+          livePayment: response.locals.livePayment,
           profileRequired: response.locals.profileRequired,
         });
         return;
@@ -101,6 +107,7 @@ export function createQuotaRouter(
       );
       response.json({
         sandbox: response.locals.sandboxEnabled,
+        livePayment: response.locals.livePayment,
         profileRequired: response.locals.profileRequired,
         entitlement: result.rows[0] ?? {
           plan: 'free',

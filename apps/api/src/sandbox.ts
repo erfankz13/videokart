@@ -4,7 +4,12 @@ import type { Pool } from 'pg';
 import { z } from 'zod';
 
 const sandboxOrigin = 'https://sandbox.zarinpal.com';
-const merchantId = 'c9168158-10a6-42f3-886b-4115d23272f3';
+const sandboxMerchantId = 'c9168158-10a6-42f3-886b-4115d23272f3';
+const liveMerchantId = () => {
+  const value = process.env.VIDEOKART_ZARINPAL_MERCHANT_ID;
+  return value && z.uuid().safeParse(value).success ? value : undefined;
+};
+export const livePaymentsEnabled = () => Boolean(liveMerchantId());
 const callback = 'https://videokart.ir/api/v1/payments/zarinpal/callback';
 const plans = {
   basic: { amount: 199000, allowance: 30 },
@@ -21,9 +26,15 @@ const providerResponse = z.object({
 async function gateway(
   method: 'request' | 'verify',
   values: Record<string, unknown>,
+  live: boolean,
 ) {
+  const merchantId = live ? liveMerchantId() : sandboxMerchantId;
+  if (!merchantId) throw new Error('Missing merchant configuration');
   const response = await fetch(
-    sandboxOrigin + '/pg/v4/payment/' + method + '.json',
+    (live ? 'https://api.zarinpal.com' : sandboxOrigin) +
+      '/pg/v4/payment/' +
+      method +
+      '.json',
     {
       method: 'POST',
       headers: {
@@ -41,7 +52,7 @@ async function gateway(
 export function mountSandbox(router: Router, pool: Pool, enabled: boolean) {
   router.get('/account/payments', async (_request, response) => {
     const history = await pool.query(
-      'SELECT id, plan, amount, status, created_at, starts_at, ends_at, ref_id FROM sandbox_orders WHERE user_id = $1 ORDER BY created_at DESC LIMIT 20',
+      "SELECT id, plan, amount, status, created_at, starts_at, ends_at, ref_id, COALESCE(authority LIKE 'A%',false) AS live FROM sandbox_orders WHERE user_id = $1 ORDER BY created_at DESC LIMIT 20",
       [response.locals.userId],
     );
     response.json(history.rows);
@@ -51,6 +62,7 @@ export function mountSandbox(router: Router, pool: Pool, enabled: boolean) {
       response.status(503).json({ code: 'SANDBOX_UNAVAILABLE' });
       return;
     }
+    const live = response.locals.livePayment === true;
     const plan: unknown = request.body?.plan;
     if (plan !== 'basic' && plan !== 'pro') {
       response.status(400).json({ code: 'INVALID_PLAN' });
@@ -60,16 +72,22 @@ export function mountSandbox(router: Router, pool: Pool, enabled: boolean) {
     const id = randomUUID();
     let authority: string;
     try {
-      const result = await gateway('request', {
-        amount: amount * 10,
-        description: 'VideoKart sandbox ' + plan,
-        callback_url: callback + '?order=' + id,
-        metadata: { order_id: id },
-      });
+      const result = await gateway(
+        'request',
+        {
+          amount: amount * 10,
+          description: 'VideoKart ' + plan,
+          callback_url: callback + '?order=' + id,
+          metadata: { order_id: id },
+        },
+        live,
+      );
       if (
         result.code !== 100 ||
         !result.authority ||
-        !/^S[a-zA-Z0-9]{35}$/.test(result.authority)
+        !(live ? /^A[a-zA-Z0-9]{35}$/ : /^S[a-zA-Z0-9]{35}$/).test(
+          result.authority,
+        )
       )
         throw new Error('Invalid sandbox authority');
       authority = result.authority;
@@ -81,13 +99,15 @@ export function mountSandbox(router: Router, pool: Pool, enabled: boolean) {
       'INSERT INTO sandbox_orders (id, user_id, plan, amount, allowance, authority) VALUES ($1, $2, $3, $4, $5, $6)',
       [id, response.locals.userId, plan, amount, allowance, authority],
     );
-    response
-      .status(201)
-      .json({
-        id,
-        amount,
-        paymentUrl: sandboxOrigin + '/pg/StartPay/' + authority,
-      });
+    response.status(201).json({
+      id,
+      amount,
+      paymentUrl:
+        (live ? 'https://www.zarinpal.com' : sandboxOrigin) +
+        '/pg/StartPay/' +
+        authority,
+      live,
+    });
   });
   router.get('/payments/zarinpal/callback', async (request, response) => {
     response.set('Cache-Control', 'no-store');
@@ -97,10 +117,10 @@ export function mountSandbox(router: Router, pool: Pool, enabled: boolean) {
     const finish = (result: string) =>
       response.redirect(303, '/account?payment=' + result);
     if (
-      !enabled ||
+      (!enabled && !livePaymentsEnabled()) ||
       typeof orderId !== 'string' ||
       typeof authority !== 'string' ||
-      !/^S[a-zA-Z0-9]{35}$/.test(authority)
+      !/^[AS][a-zA-Z0-9]{35}$/.test(authority)
     ) {
       finish('failed');
       return;
@@ -133,10 +153,14 @@ export function mountSandbox(router: Router, pool: Pool, enabled: boolean) {
     }
     let result;
     try {
-      result = await gateway('verify', {
-        amount: order.amount * 10,
-        authority,
-      });
+      result = await gateway(
+        'verify',
+        {
+          amount: order.amount * 10,
+          authority,
+        },
+        authority.startsWith('A'),
+      );
     } catch {
       finish('pending');
       return;

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 const messages: Record<string, string> = {
   PAYMENT_GATEWAY_UNAVAILABLE:
-    'ارتباط با درگاه آزمایشی زرین‌پال برقرار نشد. دوباره تلاش کنید.',
+    'ارتباط با درگاه زرین‌پال برقرار نشد. دوباره تلاش کنید.',
   AUTH_REQUIRED: 'برای ساخت ویدیو وارد حساب شوید.',
   QUOTA_EXHAUSTED: 'سهمیهٔ ساخت ویدیو تمام شده است.',
   INVALID_RESERVATION:
@@ -36,6 +36,7 @@ export type AccountSummary = {
     expires_at: string | null;
   };
   sandbox: boolean;
+  livePayment?: boolean;
   profileRequired?: boolean;
 };
 
@@ -68,6 +69,7 @@ export function useExportAccount() {
   const [plan, setPlan] = useState('free');
   const [expiry, setExpiry] = useState<string | null>(null);
   const [sandbox, setSandbox] = useState(false);
+  const [livePayment, setLivePayment] = useState(false);
   const [profileRequired, setProfileRequired] = useState(false);
   const [phone, setPhone] = useState('');
   const [demoCode, setDemoCode] = useState('');
@@ -75,11 +77,12 @@ export function useExportAccount() {
   const [error, setError] = useState('');
   const refresh = useCallback(async () => {
     try {
-      const { entitlement, sandbox, profileRequired } =
+      const { entitlement, sandbox, profileRequired, livePayment } =
         await accountRequest<AccountSummary>('/account');
       setPlan(entitlement.plan);
       setExpiry(entitlement.expires_at);
       setSandbox(sandbox);
+      setLivePayment(Boolean(livePayment));
       setProfileRequired(Boolean(profileRequired));
       setRemaining(Math.max(0, entitlement.allowance - entitlement.used));
     } catch {
@@ -109,6 +112,7 @@ export function useExportAccount() {
     plan,
     expiry,
     sandbox,
+    livePayment,
     profileRequired,
     phone,
     setPhone,

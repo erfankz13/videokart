@@ -65,7 +65,7 @@ function Orders() {
   return (
     <section className="account-panel" aria-labelledby="orders-heading">
       <h2 id="orders-heading">سابقهٔ سفارش و پرداخت</h2>
-      <p>تا ۲۰ سفارش آزمایشی اخیر. مبلغی برای این سفارش‌ها دریافت نشده است.</p>
+      <p>تا ۲۰ سفارش اخیر. سفارش‌های آزمایشی با برچسب جداگانه مشخص شده‌اند.</p>
       {failed ? (
         <div role="alert">
           تاریخچه دریافت نشد.{' '}
@@ -93,7 +93,10 @@ function Orders() {
             <tbody>
               {orders.map((order) => (
                 <tr key={order.id}>
-                  <td>{paidPlanNames[order.plan]}</td>
+                  <td>
+                    {paidPlanNames[order.plan]} ·{' '}
+                    {order.live ? 'واقعی' : 'آزمایشی'}
+                  </td>
                   <td>{formatDate(new Date(order.created_at))}</td>
                   <td>{formatNumber(order.amount)} تومان</td>
                   <td>{paymentStatusLabels[order.status] ?? 'نامشخص'}</td>
@@ -487,7 +490,7 @@ export default function Account() {
         </div>
         {new URLSearchParams(location.search).has('payment') && (
           <p role="status">
-            از درگاه آزمایشی برگشتید. نتیجه تأیید پرداخت و شماره پیگیری را در
+            از درگاه پرداخت برگشتید. نتیجه تأیید پرداخت و شماره پیگیری را در
             سوابق سفارش مشاهده کنید.
           </p>
         )}
