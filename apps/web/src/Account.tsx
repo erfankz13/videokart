@@ -94,7 +94,7 @@ function Orders() {
               {orders.map((order) => (
                 <tr key={order.id}>
                   <td>
-                    {order.amount === 1000
+                    {order.amount === 10000
                       ? 'Basic (تست)'
                       : paidPlanNames[order.plan]}{' '}
                     · {order.live ? 'واقعی' : 'آزمایشی'}

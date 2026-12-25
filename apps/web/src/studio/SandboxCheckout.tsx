@@ -145,7 +145,7 @@ export function SandboxCheckout({
         <ul>
           {history.map((item) => (
             <li key={item.id}>
-              {item.amount === 1000 ? 'Basic (تست)' : paidPlanNames[item.plan]}{' '}
+              {item.amount === 10000 ? 'Basic (تست)' : paidPlanNames[item.plan]}{' '}
               · {item.amount.toLocaleString('fa-IR')} تومان ·{' '}
               {item.live ? 'واقعی' : 'آزمایشی'} ·{' '}
               {paymentStatusLabels[item.status]}

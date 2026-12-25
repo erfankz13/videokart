@@ -70,7 +70,7 @@ export function mountSandbox(router: Router, pool: Pool, enabled: boolean) {
     }
     const { amount, allowance } =
       plan === 'test'
-        ? { amount: 1000, allowance: 1 }
+        ? { amount: 10000, allowance: 1 }
         : plans[plan as keyof typeof plans];
     const storedPlan = plan === 'test' ? 'basic' : plan;
     const id = randomUUID();
