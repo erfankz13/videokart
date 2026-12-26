@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { createApp } from './app.ts';
 import { readConfig } from './config.ts';
 import { createPool } from './database.ts';
+import { createSmsProvider } from './sms-provider.ts';
 
 const config = readConfig(process.env);
 const webRoot =
@@ -18,9 +19,12 @@ const app = createApp(
     process.env['VIDEOKART_DEV_OTP'] === '1' &&
     process.env['NODE_ENV'] !== 'production',
   webRoot,
-  config.API_HOST === '127.0.0.1' &&
-    process.env['VIDEOKART_PRESENTATION'] === '1' &&
-    process.env['NODE_ENV'] !== 'production',
+  process.env['VIDEOKART_PRESENTATION'] === '1',
+  process.env['VIDEOKART_SANDBOX_ENABLED'] === '1',
+  process.env['VIDEOKART_DEMO_CODE'],
+  process.env['VIDEOKART_DEMO_PHONE'],
+  createSmsProvider(process.env),
+  process.env['VIDEOKART_TEST_REGISTRATION_PHONE'],
 );
 const server = app.listen(config.API_PORT, config.API_HOST, () => {
   console.info(

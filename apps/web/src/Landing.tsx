@@ -17,9 +17,14 @@ export default function Landing() {
               تا ۱۰ عکس انتخاب کن، قالب و موسیقی را تنظیم کن و ویدیوی محصولت را
               روی همین دستگاه بساز.
             </p>
-            <a className="primary" href="/studio">
-              ساخت اولین ویدیو <ArrowLeft />
-            </a>
+            <div className="landing-actions">
+              <a className="primary" href="/studio">
+                ساخت اولین ویدیو <ArrowLeft />
+              </a>
+              <a className="landing-pricing-link" href="/pricing">
+                مشاهده پلن‌ها و قیمت‌ها
+              </a>
+            </div>
           </div>
           <div className="card-fan" aria-label="نمونه تصاویر محصول">
             <div className="product-card pump">
@@ -29,7 +34,11 @@ export default function Landing() {
               <img src="/aurora/perfume.webp" alt="شیشهٔ عطر طلایی" />
             </div>
             <div className="product-card phones">
-              <img src="/aurora/headphones.webp" alt="هدفون بنفش" />
+              <img
+                fetchPriority="high"
+                src="/aurora/headphones.webp"
+                alt="هدفون بنفش"
+              />
               <strong dir="ltr">AURA 01</strong>
               <span>هدفون بی‌سیم</span>
             </div>

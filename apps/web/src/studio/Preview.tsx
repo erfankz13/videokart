@@ -34,6 +34,10 @@ export function Preview({
 }) {
   const account = useExportAccount();
   const [checkout, setCheckout] = useState(false);
+  const planParam = new URLSearchParams(location.search).get('plan');
+  const initialPlan: 'basic' | 'pro' | undefined =
+    planParam === 'basic' || planParam === 'pro' ? planParam : undefined;
+  const checkoutAutoOpened = useRef(false);
   const [download, setDownload] = useState<{
     blob: Blob;
     extension: string;
@@ -48,19 +52,29 @@ export function Preview({
   const { time, playing, setPlaying, seek, play, speed, setSpeed } =
     usePlayback(buffer, duration);
   const starts = cuts(product.photos.length, d, assets.beats);
-  const [demoAvailable, setDemoAvailable] = useState(false);
-  const [normal, setNormal] = useState(false);
-  const demo = demoAvailable && !normal;
+  const demo = false;
   const [url, setUrl] = useState('');
   const [eta, setEta] = useState(0);
   const abort = useRef<AbortController | null>(null);
+  useEffect(() => {
+    if (
+      !checkoutAutoOpened.current &&
+      account.remaining !== null &&
+      account.sandbox &&
+      !account.profileRequired &&
+      initialPlan
+    ) {
+      checkoutAutoOpened.current = true;
+      setCheckout(true);
+    }
+  }, [
+    account.remaining,
+    account.sandbox,
+    account.profileRequired,
+    initialPlan,
+  ]);
   const [finishing, setFinishing] = useState(false);
   useEffect(() => {
-    if (['localhost', '127.0.0.1'].includes(location.hostname))
-      void fetch('/api/v1/presentation')
-        .then((r) => r.json())
-        .then((data) => setDemoAvailable(data.enabled === true))
-        .catch(() => undefined);
     return () => abort.current?.abort();
   }, []);
   useEffect(() => {
@@ -285,6 +299,7 @@ export function Preview({
   return (
     <>
       <section
+        id="studio-preview"
         className="panel preview-panel studio-preview"
         aria-label="پیش‌نمایش ویدیو"
       >
@@ -355,6 +370,9 @@ export function Preview({
             </div>
           </Modal>
         )}
+        <a className="jump-preview return-editor" href="#studio-start">
+          بازگشت به تنظیمات ↑
+        </a>
       </section>
       <section
         className="panel editor studio-stage"
@@ -385,17 +403,7 @@ export function Preview({
           <fieldset disabled={exporting}>
             <OutputControls product={product} change={change} />
           </fieldset>
-          {demoAvailable && (
-            <label className="vk-demo">
-              <input
-                type="checkbox"
-                checked={demo}
-                disabled={exporting}
-                onChange={(e) => setNormal(!e.target.checked)}
-              />{' '}
-              حالت ارائهٔ محلی · بدون محدودیت و واترمارک
-            </label>
-          )}
+
           {d.format === 'mp4' && (
             <p className="studio-output-note">
               اگر مرورگر از H.264 پشتیبانی نکند، فایل MP4 ممکن است با VP9 ساخته
@@ -406,26 +414,15 @@ export function Preview({
           {!demo && (
             <div className="studio-account">
               {account.remaining === null ? (
-                <form
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    void account.signIn();
-                  }}
-                >
-                  <label>
-                    شماره موبایل آزمایشی
-                    <input
-                      type="tel"
-                      dir="ltr"
-                      required
-                      value={account.phone}
-                      onChange={(event) => account.setPhone(event.target.value)}
-                    />
-                  </label>
-                  <button type="submit" disabled={account.busy}>
-                    ورود آزمایشی
-                  </button>
-                </form>
+                <>
+                  <a href="/account" className="subtle-link">
+                    ورود و ثبت‌نام در حساب کاربری
+                  </a>
+                </>
+              ) : account.profileRequired ? (
+                <a href="/account" className="subtle-link">
+                  ابتدا اطلاعات حساب کاربری را تکمیل کنید
+                </a>
               ) : (
                 <>
                   <p>
@@ -477,7 +474,8 @@ export function Preview({
               exporting ||
               pending ||
               Boolean(locked) ||
-              (!demo && (!account.remaining || account.busy))
+              (!demo &&
+                (!account.remaining || account.busy || account.profileRequired))
             }
           >
             {exporting
@@ -534,8 +532,11 @@ export function Preview({
             </div>
           )}
           {checkout && (
-            <Modal title="پرداخت آزمایشی" onClose={() => setCheckout(false)}>
-              <SandboxCheckout onChange={account.refresh} />
+            <Modal title="پرداخت اشتراک" onClose={() => setCheckout(false)}>
+              <SandboxCheckout
+                live={account.livePayment}
+                {...(initialPlan ? { initialPlan } : {})}
+              />
             </Modal>
           )}
           {exportError && (

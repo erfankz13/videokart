@@ -1,0 +1,106 @@
+import { readFile, writeFile, readdir } from 'node:fs/promises';
+import { brotliCompressSync, gzipSync } from 'node:zlib';
+import { createServer } from 'vite';
+import { createElement, type ComponentType } from 'react';
+import { renderToString } from 'react-dom/server';
+
+const domain = 'https://videokart.ir';
+const pages = [
+  [
+    'index',
+    'ساخت ویدیو از عکس محصول | ویدیوکارت',
+    'از یک تا ده عکس محصول، ویدیوی معرفی ۵ تا ۶۰ ثانیه‌ای بسازید. قالب، قیمت و مشخصات را تنظیم کنید و روی دستگاه خودتان خروجی بگیرید.',
+  ],
+  [
+    'pricing',
+    'تعرفه و مقایسه اشتراک‌های ویدیوکارت',
+    'پلن رایگان، بیسیک و پرو را از نظر قیمت، تعداد خروجی و امکانات ساخت ویدیوی محصول مقایسه کنید. پرداخت از طریق زرین‌پال انجام می‌شود.',
+  ],
+  [
+    'terms',
+    'قوانین استفاده | ویدیوکارت',
+    'شرایط استفاده از استودیو، مسئولیت محتوای محصول، حساب کاربری و نحوه محاسبه سهمیه ساخت ویدیو.',
+  ],
+  [
+    'privacy',
+    'حریم خصوصی | ویدیوکارت',
+    'نحوه پردازش محلی عکس و ویدیو، نگهداری پیش‌نویس و استفاده از اطلاعات حساب و سفارش‌ها در ویدیوکارت.',
+  ],
+  [
+    'refund',
+    'بازگشت وجه و پیگیری سفارش | ویدیوکارت',
+    'راهنمای بررسی وضعیت پرداخت، مغایرت سهمیه و پیگیری سفارش ویدیوکارت.',
+  ],
+] as const;
+const shell = await readFile('dist/index.html', 'utf8');
+const assets = await readdir('dist/assets');
+const font = assets.find((name) => name.startsWith('vazirmatn-arabic-'));
+const preload = font
+  ? '<link rel="preload" href="/assets/' +
+    font +
+    '" as="font" type="font/woff2" crossorigin>'
+  : '';
+const server = await createServer({
+  server: { middlewareMode: true, hmr: false, watch: null },
+  appType: 'custom',
+  optimizeDeps: { noDiscovery: true },
+});
+const urls: string[] = [];
+try {
+  const App = (await server.ssrLoadModule('/src/App.tsx'))
+    .default as ComponentType<{ path: string }>;
+  for (const [file, title, description] of pages) {
+    const path = file === 'index' ? '/' : '/' + file;
+    const url = domain + path;
+    urls.push(url);
+    const content = renderToString(createElement(App, { path }));
+    const metadata = `<title>${title}</title>
+ <meta name="description" content="${description}">
+ <link rel="canonical" href="${url}">
+ <meta property="og:type" content="website">
+ <meta property="og:locale" content="fa_IR">
+ <meta property="og:site_name" content="ویدیوکارت">
+ <meta property="og:title" content="${title}">
+ <meta property="og:description" content="${description}">
+ <meta property="og:url" content="${url}">
+ <meta property="og:image" content="${domain}/aurora/headphones.webp">
+ <meta name="twitter:card" content="summary">
+ ${preload}`;
+    const html = shell
+      .replace('<title>VideoKart</title>', metadata)
+      .replace(
+        '<div id="root"></div>',
+        () => '<div id="root">' + content + '</div>',
+      );
+    if (!html.includes('<h1>') || !html.includes('rel="canonical"'))
+      throw Error('Missing public page markup');
+    await writeFile('dist/' + file + '.html', html);
+  }
+} finally {
+  await server.close();
+}
+await writeFile(
+  'dist/private.html',
+  shell.replace(
+    '<title>VideoKart</title>',
+    '<title>ویدیوکارت</title><meta name="robots" content="noindex, nofollow">' +
+      preload,
+  ),
+);
+await writeFile(
+  'dist/robots.txt',
+  'User-agent: *\nAllow: /\nSitemap: ' + domain + '/sitemap.xml\n',
+);
+await writeFile(
+  'dist/sitemap.xml',
+  '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
+    urls.map((url) => '<url><loc>' + url + '</loc></url>').join('') +
+    '</urlset>',
+);
+for (const file of assets.filter((name) => /\.(js|css)$/.test(name))) {
+  const input = 'dist/assets/' + file;
+  const data = await readFile(input);
+  if (data.length < 1024) continue;
+  await writeFile(input + '.br', brotliCompressSync(data));
+  await writeFile(input + '.gz', gzipSync(data, { level: 9 }));
+}

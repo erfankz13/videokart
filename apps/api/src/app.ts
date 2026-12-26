@@ -1,11 +1,14 @@
 import { randomUUID } from 'node:crypto';
-import { join } from 'node:path';
+import { adminRouter } from './admin.ts';
+import { headers, apiGuard, site } from './site.ts';
 import { API_V1_PATH } from '@videokart/contracts';
 import type { Pool } from 'pg';
 import { createAuthRouter } from './auth-router.ts';
 import { createQuotaRouter } from './quota-router.ts';
 import express, { type ErrorRequestHandler } from 'express';
 import { createStatusRouter, type CheckDatabase } from './status-router.ts';
+import type { SmsOtpOptions } from './sms-provider.ts';
+import { testRegistrationAvailable } from './test-registration.ts';
 
 const handleError: ErrorRequestHandler = (_error, _request, response, next) => {
   if (response.headersSent) {
@@ -13,6 +16,15 @@ const handleError: ErrorRequestHandler = (_error, _request, response, next) => {
     return;
   }
 
+  if (
+    _error?.type === 'entity.parse.failed' ||
+    _error?.type === 'entity.too.large'
+  ) {
+    response
+      .status(_error.type === 'entity.too.large' ? 413 : 400)
+      .json({ code: 'INVALID_BODY' });
+    return;
+  }
   const requestId = randomUUID();
   console.error(`Unexpected API error (request ${requestId}).`);
   response.status(500).json({ code: 'INTERNAL_ERROR', requestId });
@@ -24,32 +36,46 @@ export function createApp(
   development = false,
   webRoot?: string,
   demo = false,
+  sandboxEnabled = false,
+  demoCode?: string,
+  demoPhone?: string,
+  smsOtp?: SmsOtpOptions,
+  testRegistrationPhone?: string,
+  adminKey = process.env['VIDEOKART_ADMIN_KEY'],
 ) {
   const app = express();
   app.disable('x-powered-by');
-  app.use(API_V1_PATH, createStatusRouter(checkDatabase));
+  app.set('trust proxy', 1);
+  app.use(headers);
+  app.use(API_V1_PATH, apiGuard, createStatusRouter(checkDatabase));
   app.get(API_V1_PATH + '/presentation', (_req, res) => {
     res.set('Cache-Control', 'no-store').json({ enabled: demo });
   });
   if (pool) {
     app.use(express.json({ limit: '8kb' }));
-    app.use(API_V1_PATH, createAuthRouter(pool, development));
-    app.use(API_V1_PATH, createQuotaRouter(pool, development));
-  }
-  if (webRoot) {
-    app.get(['/', '/studio', '/diagnostics'], (_request, response) => {
-      response.set('Cache-Control', 'no-cache');
-      response.sendFile('index.html', { root: webRoot });
-    });
+    app.use(API_V1_PATH + '/admin', adminRouter(pool, adminKey));
     app.use(
-      '/assets',
-      express.static(join(webRoot, 'assets'), {
-        immutable: true,
-        maxAge: '1y',
-      }),
+      API_V1_PATH,
+      createAuthRouter(
+        pool,
+        development,
+        demoCode,
+        demoPhone,
+        smsOtp,
+        testRegistrationPhone,
+      ),
     );
-    app.use(express.static(webRoot, { index: false, redirect: false }));
+    app.use(
+      API_V1_PATH,
+      createQuotaRouter(
+        pool,
+        sandboxEnabled,
+        !development || Boolean(smsOtp),
+        testRegistrationAvailable(smsOtp, testRegistrationPhone, demoCode),
+      ),
+    );
   }
+  if (webRoot) app.use(site(webRoot));
   app.use((_request, response) => {
     response.status(404).json({ code: 'NOT_FOUND', requestId: randomUUID() });
   });

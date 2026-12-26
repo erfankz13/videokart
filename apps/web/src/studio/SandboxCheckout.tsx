@@ -2,33 +2,44 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { accountRequest } from './useExportAccount';
 
 const plans = ['basic', 'pro'] as const;
-const names = { basic: 'Basic', pro: 'Pro' };
-const labels: Record<string, string> = {
+export const paidPlanNames = { basic: 'Basic', pro: 'Pro' };
+export const paymentStatusLabels: Record<string, string> = {
   pending: 'در انتظار',
   paid: 'موفق',
   failed: 'ناموفق',
   cancelled: 'لغوشده',
 };
-type Payment = {
+export type SandboxPayment = {
   id: string;
-  plan: keyof typeof names;
+  plan: keyof typeof paidPlanNames;
   amount: number;
   status: string;
   starts_at: string | null;
+  created_at: string;
+  ends_at: string | null;
+  live?: boolean;
+  ref_id?: string | null;
 };
 
 export function SandboxCheckout({
-  onChange,
+  initialPlan,
+  live = false,
 }: {
-  onChange: () => Promise<void>;
+  live?: boolean;
+  initialPlan?: keyof typeof paidPlanNames;
 }) {
-  const [history, setHistory] = useState<Payment[]>([]);
-  const [order, setOrder] = useState<{ id: string; amount: number }>();
+  const [history, setHistory] = useState<SandboxPayment[]>([]);
+  const [order, setOrder] = useState<{
+    id: string;
+    amount: number;
+    paymentUrl: string;
+  }>();
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
+  const initialStarted = useRef(false);
   const refresh = useCallback(async () => {
-    setHistory(await accountRequest<Payment[]>('/account/payments'));
+    setHistory(await accountRequest<SandboxPayment[]>('/account/payments'));
   }, []);
   useEffect(() => {
     void refresh().catch(() => setMessage('تاریخچه دریافت نشد.'));
@@ -49,33 +60,57 @@ export function SandboxCheckout({
       setBusy(false);
     }
   }
+  useEffect(() => {
+    if (!initialPlan || initialStarted.current) return;
+    initialStarted.current = true;
+    lock.current = true;
+    setBusy(true);
+    void accountRequest<{ id: string; amount: number; paymentUrl: string }>(
+      '/account/checkout',
+      {
+        plan: initialPlan,
+      },
+    )
+      .then(setOrder)
+      .catch((error: unknown) =>
+        setMessage(
+          error instanceof Error ? error.message : 'عملیات انجام نشد.',
+        ),
+      )
+      .finally(() => {
+        lock.current = false;
+        setBusy(false);
+      });
+  }, [initialPlan]);
 
   return (
     <div>
-      <p>محیط آزمایشی است و مبلغی دریافت نمی‌شود.</p>
+      <p>
+        {live
+          ? 'مبلغ سفارش پس از تأیید شما در درگاه پرداخت دریافت می‌شود.'
+          : 'محیط آزمایشی است و مبلغی دریافت نمی‌شود.'}{' '}
+        <a
+          className="landing-pricing-link"
+          href="/refund"
+          target="_blank"
+          rel="noopener"
+        >
+          بازگشت وجه
+        </a>
+      </p>
       {order ? (
         <>
-          <p>مبلغ آزمایشی: {order.amount.toLocaleString('fa-IR')} تومان</p>
-          {(['paid', 'failed', 'cancelled'] as const).map((outcome) => (
-            <button
-              type="button"
-              key={outcome}
-              disabled={busy}
-              onClick={() =>
-                void run(async () => {
-                  const result = await accountRequest<{ status: string }>(
-                    '/account/checkout/' + order.id + '/resolve',
-                    { outcome },
-                  );
-                  setOrder(undefined);
-                  setMessage(labels[result.status] ?? '');
-                  await onChange();
-                })
-              }
-            >
-              {labels[outcome]}
-            </button>
-          ))}
+          <p>مبلغ سفارش: {order.amount.toLocaleString('fa-IR')} تومان</p>
+          <a className="primary" href={order.paymentUrl}>
+            ورود به درگاه زرین‌پال
+          </a>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => setOrder(undefined)}
+          >
+            بازگشت به انتخاب پلن
+          </button>{' '}
         </>
       ) : (
         plans.map((plan) => (
@@ -86,15 +121,16 @@ export function SandboxCheckout({
             onClick={() =>
               void run(async () => {
                 setOrder(
-                  await accountRequest<{ id: string; amount: number }>(
-                    '/account/checkout',
-                    { plan },
-                  ),
+                  await accountRequest<{
+                    id: string;
+                    amount: number;
+                    paymentUrl: string;
+                  }>('/account/checkout', { plan }),
                 );
               })
             }
           >
-            {names[plan]} ·{' '}
+            {paidPlanNames[plan]} ·{' '}
             {plan === 'basic'
               ? '۱۹۹٬۰۰۰ تومان / ۳۰ ویدیو'
               : '۴۹۹٬۰۰۰ تومان / ۱۰۰ ویدیو'}
@@ -102,15 +138,17 @@ export function SandboxCheckout({
         ))
       )}
       {message && <p role="status">{message}</p>}
-      <h3>تاریخچهٔ پرداخت آزمایشی</h3>
+      <h3>تاریخچهٔ پرداخت</h3>
       {history.length === 0 ? (
         <p>هنوز پرداختی ثبت نشده است.</p>
       ) : (
         <ul>
           {history.map((item) => (
             <li key={item.id}>
-              {names[item.plan]} · {item.amount.toLocaleString('fa-IR')} تومان ·{' '}
-              {labels[item.status]}
+              {item.amount === 10000 ? 'Basic (تست)' : paidPlanNames[item.plan]}{' '}
+              · {item.amount.toLocaleString('fa-IR')} تومان ·{' '}
+              {item.live ? 'واقعی' : 'آزمایشی'} ·{' '}
+              {paymentStatusLabels[item.status]}
               {item.starts_at &&
                 ` · شروع ${new Date(item.starts_at).toLocaleDateString('fa-IR')}`}
             </li>

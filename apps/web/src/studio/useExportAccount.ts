@@ -1,13 +1,50 @@
 import { useCallback, useEffect, useState } from 'react';
 
 const messages: Record<string, string> = {
+  PAYMENT_GATEWAY_UNAVAILABLE:
+    'ارتباط با درگاه زرین‌پال برقرار نشد. دوباره تلاش کنید.',
   AUTH_REQUIRED: 'برای ساخت ویدیو وارد حساب شوید.',
   QUOTA_EXHAUSTED: 'سهمیهٔ ساخت ویدیو تمام شده است.',
   INVALID_RESERVATION:
     'اعتبار رزرو پایان یافت. وضعیت سهمیه را بررسی و دوباره تلاش کنید.',
   INVALID_PHONE: 'شماره موبایل معتبر وارد کنید.',
-  OTP_UNAVAILABLE: 'ورود آزمایشی در این محیط فعال نیست.',
+  INVALID_OTP: 'کد ورود نامعتبر است یا اعتبارش تمام شده.',
+  INVALID_LOGIN: 'شماره موبایل یا رمز عبور درست نیست.',
+  LOGIN_RATE_LIMITED: 'تعداد تلاش‌ها زیاد است. کمی بعد دوباره امتحان کنید.',
+  INVALID_PROFILE: 'نام، نام خانوادگی و یک ایمیل معتبر وارد کنید.',
+  PROFILE_REQUIRED: 'ابتدا اطلاعات پروفایل خود را در حساب کاربری تکمیل کنید.',
+  PROFILE_UNAVAILABLE: 'این حساب امکان ویرایش پروفایل ندارد.',
+  INVALID_PASSWORD:
+    'رمز عبور باید حداقل ۸ نویسه، حرف کوچک و بزرگ، عدد و علامت خاص داشته باشد.',
+  PASSWORD_SETUP_REQUIRED:
+    'برای تنظیم رمز، پروفایل را تکمیل کنید و دوباره با کد یک‌بارمصرف وارد شوید.',
+  OTP_UNAVAILABLE: 'ورود با شماره موبایل فعلاً در دسترس نیست.',
+  OTP_RATE_LIMITED: 'تعداد درخواست کد زیاد است. کمی بعد دوباره تلاش کنید.',
+  SMS_SEND_FAILED: 'ارسال پیامک انجام نشد. کمی بعد دوباره امتحان کنید.',
+  INVALID_DEMO_CODE: 'کد ورود ارائه نامعتبر است.',
+  DEMO_LOGIN_RATE_LIMITED:
+    'تعداد تلاش‌ها زیاد است. کمی بعد دوباره امتحان کنید.',
+  DEMO_ACCOUNT_CONFLICT:
+    'حساب نمایشی با یک حساب کاربری دیگر تداخل دارد. تنظیمات حساب نمایشی باید اصلاح شود.',
 };
+
+export type AccountSummary = {
+  entitlement: {
+    allowance: number;
+    used: number;
+    plan: string;
+    expires_at: string | null;
+  };
+  sandbox: boolean;
+  livePayment?: boolean;
+  profileRequired?: boolean;
+};
+
+export class AccountRequestError extends Error {
+  constructor(public readonly code: string) {
+    super(messages[code] ?? 'ارتباط با حساب کاربری برقرار نشد.');
+  }
+}
 
 export async function accountRequest<T>(
   path: string,
@@ -22,9 +59,7 @@ export async function accountRequest<T>(
   });
   const result = response.status === 204 ? undefined : await response.json();
   if (!response.ok) {
-    throw new Error(
-      messages[result?.code as string] ?? 'ارتباط با حساب کاربری برقرار نشد.',
-    );
+    throw new AccountRequestError(result?.code);
   }
   return result as T;
 }
@@ -34,26 +69,25 @@ export function useExportAccount() {
   const [plan, setPlan] = useState('free');
   const [expiry, setExpiry] = useState<string | null>(null);
   const [sandbox, setSandbox] = useState(false);
+  const [livePayment, setLivePayment] = useState(false);
+  const [profileRequired, setProfileRequired] = useState(false);
   const [phone, setPhone] = useState('');
+  const [demoCode, setDemoCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const refresh = useCallback(async () => {
     try {
-      const { entitlement, sandbox } = await accountRequest<{
-        entitlement: {
-          allowance: number;
-          used: number;
-          plan: string;
-          expires_at: string | null;
-        };
-        sandbox: boolean;
-      }>('/account');
+      const { entitlement, sandbox, profileRequired, livePayment } =
+        await accountRequest<AccountSummary>('/account');
       setPlan(entitlement.plan);
       setExpiry(entitlement.expires_at);
       setSandbox(sandbox);
+      setLivePayment(Boolean(livePayment));
+      setProfileRequired(Boolean(profileRequired));
       setRemaining(Math.max(0, entitlement.allowance - entitlement.used));
     } catch {
       setRemaining(null);
+      setProfileRequired(false);
     }
   }, []);
   useEffect(() => {
@@ -78,11 +112,20 @@ export function useExportAccount() {
     plan,
     expiry,
     sandbox,
+    livePayment,
+    profileRequired,
     phone,
     setPhone,
+    demoCode,
+    setDemoCode,
     busy,
     error,
     refresh,
+    signInDemo: () =>
+      changeSession(async () => {
+        await accountRequest('/auth/demo/login', { code: demoCode });
+        setDemoCode('');
+      }),
     signIn: () =>
       changeSession(async () => {
         const { challengeId, developmentCode } = await accountRequest<{

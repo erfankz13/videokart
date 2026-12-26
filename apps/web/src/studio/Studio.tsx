@@ -52,7 +52,11 @@ export default function Studio() {
   const [pending, setPending] = useState(false);
   const [deleted, setDeleted] = useState(false);
   const [pickerVersion, setPickerVersion] = useState(0);
-  const [stage, setStage] = useState(0);
+  const [stage, setStage] = useState(() =>
+    new URLSearchParams(window.location.search).get('stage') === 'output'
+      ? 2
+      : 0,
+  );
   function navigate(next: number) {
     setStage(next);
     requestAnimationFrame(() => {
@@ -96,7 +100,7 @@ export default function Studio() {
   return (
     <>
       <Header studio />
-      <main className="wrap workspace">
+      <main className="wrap workspace" id="studio-start">
         <div className="page-title">
           <div>
             <div className="breadcrumb">
@@ -125,6 +129,9 @@ export default function Studio() {
           </ol>
         </nav>
         <div className="studio-grid studio-flow">
+          <a className="jump-preview" href="#studio-preview">
+            مشاهدهٔ پیش‌نمایش ↓
+          </a>
           <section
             className="panel editor studio-stage"
             id="studio-panel-0"
