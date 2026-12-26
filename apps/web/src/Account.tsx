@@ -325,10 +325,16 @@ function SignIn({
                   <p>کد آزمایشی {challenge.developmentCode}</p>
                 )}
                 {!challenge.developmentCode && (
-                  <p>
-                    کد ورود به شماره موبایل شما ارسال شد و تا ۵ دقیقه اعتبار
-                    دارد.
-                  </p>
+                  <>
+                    <p>
+                      کد ورود به شماره موبایل شما ارسال شد و تا ۵ دقیقه اعتبار
+                      دارد.
+                    </p>
+                    <p>
+                      پیامک را دریافت نکردید؟ پوشه هرزنامه (Spam) یا پیام‌های
+                      مسدودشده گوشی را بررسی کنید.
+                    </p>
+                  </>
                 )}
                 <button type="submit" className="primary" disabled={busy}>
                   تأیید و ورود

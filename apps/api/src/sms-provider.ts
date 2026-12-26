@@ -55,7 +55,7 @@ export function createSmsProvider(
         format: 'json',
         from: sender,
         to: phone,
-        text: `کد ورود ویدیوکارت: ${code}\nاین کد را در اختیار دیگران قرار ندهید.`,
+        text: `VideoKart | ویدیوکارت\nکد ورود شما: ${code}\nاین کد را به دیگران ندهید.`,
         type: '0',
         username,
         password,
