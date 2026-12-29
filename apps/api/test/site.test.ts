@@ -18,7 +18,7 @@ beforeAll(async () => {
   if (!server.listening) await once(server, 'listening');
   base = 'http://127.0.0.1:' + (server.address() as AddressInfo).port;
   await mkdir(join(dir, 'assets'));
-  for (const name of ['private', 'pricing', 'index'])
+  for (const name of ['private', 'pricing', 'index', ...guides])
     await writeFile(join(dir, name + '.html'), name);
   const js = join(dir, 'assets', 'main.js');
   await writeFile(js, 'example');
@@ -29,6 +29,21 @@ afterAll(async () => {
   server.close();
   await rm(dir, { recursive: true });
 });
+const guides = ['instagram-reels', 'product-video', 'photo-music-video'];
+it.each(guides)(
+  'serves indexable %s and redirects its HTML alias',
+  async (name) => {
+    const page = await fetch(base + '/' + name);
+    expect(page.status).toBe(200);
+    expect(page.headers.has('x-robots-tag')).toBe(false);
+    expect(await page.text()).toBe(name);
+    const alias = await fetch(base + '/' + name + '.html', {
+      redirect: 'manual',
+    });
+    expect(alias.status).toBe(301);
+    expect(alias.headers.get('location')).toBe('/' + name);
+  },
+);
 it('serves distinct public and private documents with browser protections', async () => {
   const page = await fetch(base + '/pricing');
   expect(await page.text()).toBe('pricing');

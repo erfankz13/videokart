@@ -8,6 +8,7 @@ import {
   Download,
 } from 'lucide-react';
 import { Header } from './Shell';
+import { GuideLinks } from './Guides';
 
 const examples = [
   {
@@ -186,6 +187,7 @@ export default function Landing() {
             ))}
           </div>
         </section>
+        <GuideLinks />
         <section className="home-plans">
           <h2>اولین ویدیوت را رایگان بساز</h2>
           <p>

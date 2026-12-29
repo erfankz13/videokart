@@ -49,7 +49,13 @@ const urls: string[] = [];
 try {
   const App = (await server.ssrLoadModule('/src/App.tsx'))
     .default as ComponentType<{ path: string }>;
-  for (const [file, title, description] of pages) {
+  const { guides } = (await server.ssrLoadModule(
+    '/src/Guides.tsx',
+  )) as typeof import('./src/Guides');
+  const guidePages = guides.map(
+    (g) => [g.slug, g.title + ' | ویدیوکارت', g.description] as const,
+  );
+  for (const [file, title, description] of [...pages, ...guidePages]) {
     const path = file === 'index' ? '/' : '/' + file;
     const url = domain + path;
     urls.push(url);
@@ -63,7 +69,7 @@ try {
  <meta property="og:title" content="${title}">
  <meta property="og:description" content="${description}">
  <meta property="og:url" content="${url}">
- <meta property="og:image" content="${domain}/aurora/headphones.webp">
+ <meta property="og:image" content="${domain}/aurora/${guides.find((g) => g.slug === file)?.demo ?? 'headphones'}.webp">
  <meta name="twitter:card" content="summary">
  ${
    path === '/'

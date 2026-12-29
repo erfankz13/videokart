@@ -51,7 +51,16 @@ export const apiGuard: RequestHandler = (req, res, next) => {
 
 export function site(root: string) {
   const router = express.Router();
-  const pages = ['/', '/pricing', '/privacy', '/refund', '/terms'];
+  const pages = [
+    '/',
+    '/pricing',
+    '/privacy',
+    '/refund',
+    '/terms',
+    '/instagram-reels',
+    '/product-video',
+    '/photo-music-video',
+  ];
   router.get(
     [...pages, '/account', '/admin', '/diagnostics', '/studio'],
     (req, res) => {
@@ -68,10 +77,16 @@ export function site(root: string) {
         .sendFile(file + '.html', { root });
     },
   );
-  router.get(/^\/(index|pricing|privacy|refund|terms)\.html$/i, (req, res) => {
-    const name = req.path.slice(1, -5).toLowerCase();
-    res.redirect(301, name === 'index' ? '/' : '/' + name);
-  });
+  router.get(
+    [
+      '/index.html',
+      ...pages.filter((path) => path !== '/').map((path) => path + '.html'),
+    ],
+    (req, res) => {
+      const name = req.path.replace(/\/$/, '').slice(1, -5).toLowerCase();
+      res.redirect(301, name === 'index' ? '/' : '/' + name);
+    },
+  );
   const assets = join(root, 'assets');
   const options = { immutable: true, maxAge: '1y' };
   router.get(/^\/assets\/[\w.-]+\.(js|css)$/, async (req, res, next) => {

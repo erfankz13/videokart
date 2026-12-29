@@ -4,6 +4,7 @@ const Admin = lazy(() => import('./Admin'));
 import Policies from './Policies';
 const Account = lazy(() => import('./Account'));
 import Landing from './Landing';
+import { guides, GuidePage } from './Guides';
 import Pricing from './Pricing';
 const Studio = lazy(() => import('./studio/Studio'));
 
@@ -32,5 +33,6 @@ function Route({ path }: { path: string }) {
   if (path === '/pricing') return <Pricing />;
   if (path === '/account') return <Account />;
   if (path === '/diagnostics') return <Diagnostics />;
-  return <Landing />;
+  const guide = guides.find((g) => path === '/' + g.slug);
+  return guide ? <GuidePage guide={guide} /> : <Landing />;
 }
