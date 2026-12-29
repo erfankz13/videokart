@@ -66,6 +66,33 @@ const questions = [
   ],
 ];
 
+function HeroImage({
+  name,
+  alt,
+}: {
+  name: 'headphones' | 'perfume' | 'pump';
+  alt: string;
+}) {
+  const base = '/aurora/' + name;
+  return (
+    <img
+      src={base + '-256.webp'}
+      srcSet={
+        base +
+        '-256.webp 256w, ' +
+        base +
+        '-384.webp 384w, ' +
+        base +
+        '.webp 512w'
+      }
+      sizes="(max-width: 680px) min(38vw, 147px), min(21vw, 231px)"
+      width="512"
+      height="1024"
+      fetchPriority={name === 'headphones' ? 'high' : 'auto'}
+      alt={alt}
+    />
+  );
+}
 export default function Landing() {
   return (
     <>
@@ -93,17 +120,13 @@ export default function Landing() {
           </div>
           <div className="card-fan" aria-label="نمونه تصاویر محصول">
             <div className="product-card pump">
-              <img src="/aurora/pump.webp" alt="پمپ صنعتی نارنجی" />
+              <HeroImage name="pump" alt="پمپ صنعتی نارنجی" />
             </div>
             <div className="product-card perfume">
-              <img src="/aurora/perfume.webp" alt="شیشهٔ عطر طلایی" />
+              <HeroImage name="perfume" alt="شیشهٔ عطر طلایی" />
             </div>
             <div className="product-card phones">
-              <img
-                fetchPriority="high"
-                src="/aurora/headphones.webp"
-                alt="هدفون بنفش"
-              />
+              <HeroImage name="headphones" alt="هدفون بنفش" />
               <strong dir="ltr">AURA 01</strong>
               <span>هدفون بی‌سیم</span>
             </div>

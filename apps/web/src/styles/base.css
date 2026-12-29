@@ -204,6 +204,13 @@ a {
 .subtle-link:hover {
   color: var(--accent);
 }
+.theme .lucide-sun,
+[data-theme='dark'] .theme .lucide-moon {
+  display: none;
+}
+[data-theme='dark'] .theme .lucide-sun {
+  display: block;
+}
 .icon-button {
   display: inline-grid;
   place-items: center;

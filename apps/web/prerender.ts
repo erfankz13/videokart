@@ -8,7 +8,7 @@ const domain = 'https://videokart.ir';
 const pages = [
   [
     'index',
-    'ساخت ویدیو از عکس محصول آنلاین | ویدیوکارت',
+    'ویدیوکارت | ساخت ویدیو از عکس محصول آنلاین',
     'با ویدیوکارت از ۱ تا ۱۰ عکس محصول، کلیپ تبلیغاتی برای فروشگاه و ریلز اینستاگرام بسازید. قیمت، مشخصات و موسیقی اضافه کنید و اولین ویدیو را رایگان بگیرید.',
   ],
   [
@@ -154,7 +154,12 @@ try {
       .replace('<title>VideoKart</title>', metadata)
       .replace(
         '<div id="root"></div>',
-        () => '<div id="root">' + content + '</div>',
+        () =>
+          (path === '/pricing'
+            ? '<div id="root">'
+            : '<div id="root" data-static>') +
+          content +
+          '</div>',
       );
     if (!html.includes('<h1>') || !html.includes('rel="canonical"'))
       throw Error('Missing public page markup');
