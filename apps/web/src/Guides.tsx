@@ -94,6 +94,9 @@ export function GuideLinks({ current }: { current?: string }) {
             </a>
           ))}
       </nav>
+      <a className="landing-pricing-link blog-link" href="/blog">
+        آموزش عکاسی، سناریونویسی و تدوین در وبلاگ <ArrowLeft size={17} />
+      </a>
     </section>
   );
 }

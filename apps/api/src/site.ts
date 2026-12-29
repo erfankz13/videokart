@@ -60,6 +60,10 @@ export function site(root: string) {
     '/instagram-reels',
     '/product-video',
     '/photo-music-video',
+    '/blog',
+    '/blog/product-photography-phone',
+    '/blog/product-video-script',
+    '/blog/video-timing',
   ];
   router.get(
     [...pages, '/account', '/admin', '/diagnostics', '/studio'],

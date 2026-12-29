@@ -18,6 +18,7 @@ beforeAll(async () => {
   if (!server.listening) await once(server, 'listening');
   base = 'http://127.0.0.1:' + (server.address() as AddressInfo).port;
   await mkdir(join(dir, 'assets'));
+  await mkdir(join(dir, 'blog'));
   for (const name of ['private', 'pricing', 'index', ...guides])
     await writeFile(join(dir, name + '.html'), name);
   const js = join(dir, 'assets', 'main.js');
@@ -29,7 +30,15 @@ afterAll(async () => {
   server.close();
   await rm(dir, { recursive: true });
 });
-const guides = ['instagram-reels', 'product-video', 'photo-music-video'];
+const guides = [
+  'instagram-reels',
+  'product-video',
+  'photo-music-video',
+  'blog',
+  'blog/product-photography-phone',
+  'blog/product-video-script',
+  'blog/video-timing',
+];
 it.each(guides)(
   'serves indexable %s and redirects its HTML alias',
   async (name) => {

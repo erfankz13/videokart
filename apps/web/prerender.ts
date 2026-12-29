@@ -1,4 +1,4 @@
-import { readFile, writeFile, readdir } from 'node:fs/promises';
+import { readFile, writeFile, readdir, mkdir } from 'node:fs/promises';
 import { brotliCompressSync, gzipSync } from 'node:zlib';
 import { createServer } from 'vite';
 import { createElement, type ComponentType } from 'react';
@@ -55,21 +55,68 @@ try {
   const guidePages = guides.map(
     (g) => [g.slug, g.title + ' | ویدیوکارت', g.description] as const,
   );
-  for (const [file, title, description] of [...pages, ...guidePages]) {
+  const {
+    default: Blog,
+    posts,
+    blogTitle,
+    blogDescription,
+  } = (await server.ssrLoadModule(
+    '/src/Blog.tsx',
+  )) as typeof import('./src/Blog');
+  await mkdir('dist/blog', { recursive: true });
+  const blogPages = [
+    ['blog', blogTitle, blogDescription] as const,
+    ...posts.map(
+      (p) =>
+        ['blog/' + p.slug, p.title + ' | ویدیوکارت', p.description] as const,
+    ),
+  ];
+  for (const [file, title, description] of [
+    ...pages,
+    ...guidePages,
+    ...blogPages,
+  ]) {
     const path = file === 'index' ? '/' : '/' + file;
     const url = domain + path;
     urls.push(url);
-    const content = renderToString(createElement(App, { path }));
+    const post = posts.find((p) => 'blog/' + p.slug === file);
+    const image =
+      domain +
+      '/aurora/' +
+      (post?.image ??
+        guides.find((g) => g.slug === file)?.demo ??
+        'headphones') +
+      '.webp';
+    const content = renderToString(
+      createElement(file === 'blog' || post ? Blog : App, { path }),
+    );
+    const schema = post
+      ? {
+          '@context': 'https://schema.org',
+          '@type': 'BlogPosting',
+          headline: post.title,
+          description,
+          image,
+          mainEntityOfPage: url,
+          inLanguage: 'fa-IR',
+          author: {
+            '@type': 'Organization',
+            name: 'تیم ویدیوکارت',
+            url: domain + '/',
+          },
+        }
+      : undefined;
     const metadata = `<title>${title}</title>
  <meta name="description" content="${description}">
  <link rel="canonical" href="${url}">
- <meta property="og:type" content="website">
+ <meta property="og:type" content="${post ? 'article' : 'website'}">
  <meta property="og:locale" content="fa_IR">
  <meta property="og:site_name" content="ویدیوکارت">
  <meta property="og:title" content="${title}">
  <meta property="og:description" content="${description}">
  <meta property="og:url" content="${url}">
- <meta property="og:image" content="${domain}/aurora/${guides.find((g) => g.slug === file)?.demo ?? 'headphones'}.webp">
+ <meta property="og:image" content="${image}">
+ ${schema ? '<script type="application/ld+json">' + JSON.stringify(schema) + '</script>' : ''}
  <meta name="twitter:card" content="summary">
  ${
    path === '/'
