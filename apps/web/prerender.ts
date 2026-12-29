@@ -8,8 +8,8 @@ const domain = 'https://videokart.ir';
 const pages = [
   [
     'index',
-    'ساخت ویدیو از عکس محصول | ویدیوکارت',
-    'از یک تا ده عکس محصول، ویدیوی معرفی ۵ تا ۶۰ ثانیه‌ای بسازید. قالب، قیمت و مشخصات را تنظیم کنید و روی دستگاه خودتان خروجی بگیرید.',
+    'ساخت ویدیو از عکس محصول آنلاین | ویدیوکارت',
+    'با ویدیوکارت از ۱ تا ۱۰ عکس محصول، کلیپ تبلیغاتی برای فروشگاه و ریلز اینستاگرام بسازید. قیمت، مشخصات و موسیقی اضافه کنید و اولین ویدیو را رایگان بگیرید.',
   ],
   [
     'pricing',
@@ -65,6 +65,37 @@ try {
  <meta property="og:url" content="${url}">
  <meta property="og:image" content="${domain}/aurora/headphones.webp">
  <meta name="twitter:card" content="summary">
+ ${
+   path === '/'
+     ? `<script type="application/ld+json">${JSON.stringify({
+         '@context': 'https://schema.org',
+         '@graph': [
+           {
+             '@type': 'WebSite',
+             name: 'ویدیوکارت',
+             alternateName: 'VideoKart',
+             url,
+             inLanguage: 'fa-IR',
+           },
+           {
+             '@type': 'WebApplication',
+             name: 'ویدیوکارت',
+             url,
+             description,
+             applicationCategory: 'MultimediaApplication',
+             operatingSystem: 'Any',
+             inLanguage: 'fa-IR',
+             offers: {
+               '@type': 'Offer',
+               name: 'اولین خروجی رایگان',
+               price: 0,
+               priceCurrency: 'IRR',
+             },
+           },
+         ],
+       })}</script>`
+     : ''
+ }
  ${preload}`;
     const html = shell
       .replace('<title>VideoKart</title>', metadata)
