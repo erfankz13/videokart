@@ -1,10 +1,5 @@
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from 'react';
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { attachTheme } from './theme';
 import { ArrowUpLeft, ChevronLeft, Moon, Sun, X } from 'lucide-react';
 
 export function Mark() {
@@ -17,58 +12,34 @@ export function Mark() {
 }
 
 function ThemeSwitch() {
-  const [theme, setTheme] = useState<'dark' | 'light' | null>(() => {
-    try {
-      const value = localStorage.getItem('videokart.theme');
-      if (value === 'dark' || value === 'light') return value;
-    } catch {
-      /* Session-only theme. */
-    }
-    return null;
-  });
-  const [system, setSystem] = useState(
-    () => window.matchMedia('(prefers-color-scheme: dark)').matches,
-  );
-  useEffect(() => {
-    const query = window.matchMedia('(prefers-color-scheme: dark)');
-    const change = () => setSystem(query.matches);
-    query.addEventListener('change', change);
-    return () => query.removeEventListener('change', change);
-  }, []);
-  const active = theme ?? (system ? 'dark' : 'light');
+  const button = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
-    document.documentElement.dataset.theme = active;
-  }, [active]);
-  function toggle() {
-    const next = active === 'dark' ? 'light' : 'dark';
-    setTheme(next);
-    try {
-      localStorage.setItem('videokart.theme', next);
-    } catch {
-      /* Keep the in-memory choice. */
-    }
-  }
-  const label =
-    active === 'dark' ? 'تغییر به پوستهٔ روشن' : 'تغییر به پوستهٔ تیره';
+    if (button.current) return attachTheme(button.current);
+  }, []);
   return (
     <button
+      ref={button}
       type="button"
       className="theme icon-button"
-      onClick={toggle}
-      aria-label={label}
-      title={label}
+      aria-label="تغییر به پوستهٔ تیره"
+      title="تغییر به پوستهٔ تیره"
     >
-      {active === 'dark' ? <Sun /> : <Moon />}
+      <Sun />
+      <Moon />
     </button>
   );
 }
-
 export function Header({ studio = false }: { studio?: boolean }) {
   return (
     <header className="top">
       <div className="wrap header-inner">
         <div className="brand-group">
-          <a href="/" className="brand" aria-label="خانهٔ ویدیوکارت" dir="ltr">
+          <a
+            href="/"
+            className="brand"
+            aria-label="VideoKart | خانهٔ ویدیوکارت"
+            dir="ltr"
+          >
             <Mark />
             VideoKart
           </a>
@@ -80,14 +51,27 @@ export function Header({ studio = false }: { studio?: boolean }) {
           )}
         </div>
         <div className="header-actions">
+          <a href="/account" className="subtle-link">
+            حساب کاربری
+          </a>
           {studio ? (
-            <a href="/" className="subtle-link">
-              صفحهٔ اصلی <ChevronLeft size={16} />
-            </a>
+            <>
+              <a href="/pricing" className="subtle-link">
+                تعرفه‌ها
+              </a>
+              <a href="/" className="subtle-link">
+                صفحهٔ اصلی <ChevronLeft size={16} />
+              </a>
+            </>
           ) : (
-            <a href="/studio" className="subtle-link">
-              ورود به استودیو <ArrowUpLeft size={17} />
-            </a>
+            <>
+              <a href="/pricing" className="subtle-link">
+                تعرفه اشتراک
+              </a>
+              <a href="/studio" className="subtle-link">
+                ورود به استودیو <ArrowUpLeft size={17} />
+              </a>
+            </>
           )}
           <ThemeSwitch />
         </div>

@@ -1,6 +1,7 @@
 import { randomUUID, createHash } from 'node:crypto';
 import { Router } from 'express';
-import { mountSandbox } from './sandbox.ts';
+import { mountSandbox, livePaymentsEnabled } from './sandbox.ts';
+import { mountAccountProfile } from './account-profile.ts';
 import type { Pool, PoolClient } from 'pg';
 
 const hash = (value: string) =>
@@ -26,42 +27,88 @@ async function activePeriod(database: Pool | PoolClient, userId: string) {
   );
   return rows[0];
 }
-export function createQuotaRouter(pool: Pool, sandbox = false) {
+export function createQuotaRouter(
+  pool: Pool,
+  sandbox = false,
+  sandboxDemoOnly = false,
+  allowTestAccounts = false,
+) {
   const router = Router();
   router.use(['/account', '/renders'], async (request, response, next) => {
+    response.set('Cache-Control', 'no-store');
     const value = token(request.headers.cookie);
     if (!value) {
       response.status(401).json({ code: 'AUTH_REQUIRED' });
       return;
     }
-    const session = await pool.query<{ user_id: string }>(
-      'SELECT user_id FROM sessions WHERE token_hash = $1 AND revoked_at IS NULL AND expires_at > now()',
-      [hash(value)],
+    const session = await pool.query<{
+      id: string;
+      user_id: string;
+      profile_required: boolean;
+      is_demo: boolean;
+      is_test: boolean;
+    }>(
+      `SELECT s.id, s.user_id, u.is_demo, u.is_test, (NOT u.is_demo AND (
+        u.first_name IS NULL OR u.last_name IS NULL OR u.email IS NULL
+      )) AS profile_required
+      FROM sessions s JOIN users u ON s.user_id = u.id
+      WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > now() AND (NOT u.is_test OR $2)`,
+      [hash(value), allowTestAccounts],
     );
     if (!session.rows[0]) {
       response.status(401).json({ code: 'AUTH_REQUIRED' });
       return;
     }
     response.locals.userId = session.rows[0].user_id;
+    response.locals.sessionId = session.rows[0].id;
+    response.locals.profileRequired = session.rows[0].profile_required;
+    response.locals.livePayment =
+      livePaymentsEnabled() &&
+      !session.rows[0].is_demo &&
+      !session.rows[0].is_test;
+    response.locals.sandboxEnabled =
+      response.locals.livePayment ||
+      (sandbox &&
+        (!sandboxDemoOnly ||
+          session.rows[0].is_demo ||
+          (allowTestAccounts && session.rows[0].is_test)));
     next();
   });
+  router.post(
+    ['/renders/reserve', '/account/checkout'],
+    (_request, response, next) => {
+      if (response.locals.profileRequired) {
+        response.status(403).json({ code: 'PROFILE_REQUIRED' });
+        return;
+      }
+      next();
+    },
+  );
   mountSandbox(router, pool, sandbox);
+  mountAccountProfile(router, pool);
   router.get('/account', async (_request, response, next) => {
     try {
       const paid = await activePeriod(pool, response.locals.userId);
       if (paid) {
-        response.json({ entitlement: paid, sandbox });
+        response.json({
+          entitlement: paid,
+          sandbox: response.locals.sandboxEnabled,
+          livePayment: response.locals.livePayment,
+          profileRequired: response.locals.profileRequired,
+        });
         return;
       }
       const result = await pool.query(
         `SELECT plan, allowance, expires_at, GREATEST(used - (
           SELECT count(*)::int FROM render_attempts
           WHERE user_id = $1 AND period_id IS NULL AND status = 'reserved' AND expires_at <= now()
-        ), 0) AS used FROM entitlements WHERE user_id = $1`,
+        ), 0) AS used FROM entitlements WHERE user_id = $1 AND (expires_at IS NULL OR expires_at > now())`,
         [response.locals.userId],
       );
       response.json({
-        sandbox,
+        sandbox: response.locals.sandboxEnabled,
+        livePayment: response.locals.livePayment,
+        profileRequired: response.locals.profileRequired,
         entitlement: result.rows[0] ?? {
           plan: 'free',
           allowance: 1,
@@ -79,10 +126,12 @@ export function createQuotaRouter(pool: Pool, sandbox = false) {
       await client.query('BEGIN');
       const entitlement = await client.query<{
         id: string;
+        plan: string;
         allowance: number;
         used: number;
+        expires_at: Date | null;
       }>(
-        'SELECT id, allowance, used FROM entitlements WHERE user_id = $1 FOR UPDATE',
+        'SELECT id, plan, allowance, used, expires_at FROM entitlements WHERE user_id = $1 FOR UPDATE',
         [response.locals.userId],
       );
       const paid = await activePeriod(client, response.locals.userId);
@@ -114,11 +163,25 @@ export function createQuotaRouter(pool: Pool, sandbox = false) {
         response.json({
           attemptId: existing.rows[0].id,
           status: existing.rows[0].status,
-          watermark: existing.rows[0].period_id ? 'none' : 'free-placeholder',
+          watermark:
+            existing.rows[0].period_id || entitlement.rows[0]?.plan !== 'free'
+              ? 'none'
+              : 'free-placeholder',
         });
         return;
       }
-      const row = entitlement.rows[0];
+      let row = entitlement.rows[0];
+      if (
+        row?.expires_at !== null &&
+        row &&
+        new Date(row.expires_at).getTime() <= Date.now()
+      ) {
+        await client.query(
+          "UPDATE entitlements SET plan = 'free', allowance = 1, used = 0, expires_at = NULL, updated_at = now() WHERE id = $1",
+          [row.id],
+        );
+        row = { ...row, plan: 'free', allowance: 1, used: 0, expires_at: null };
+      }
       if (
         !row ||
         (paid
@@ -143,7 +206,7 @@ export function createQuotaRouter(pool: Pool, sandbox = false) {
       response.status(201).json({
         attemptId,
         status: 'reserved',
-        watermark: paid ? 'none' : 'free-placeholder',
+        watermark: paid || row.plan !== 'free' ? 'none' : 'free-placeholder',
       });
     } catch (error) {
       await client.query('ROLLBACK').catch(() => undefined);

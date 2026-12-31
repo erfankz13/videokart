@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="pink" x2=".6" y2="1"><stop stop-color="#ff83e9"/><stop offset=".54" stop-color="#e31ab3"/><stop offset="1" stop-color="#800b9f"/></linearGradient>
+    <linearGradient id="violet" x2=".45" y2="1"><stop stop-color="#ebc8ff"/><stop offset=".45" stop-color="#b043fa"/><stop offset="1" stop-color="#7819d5"/></linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="#210e2e"/>
+  <path fill="url(#pink)" d="M7 16Q6 13 10 13H23Q26 13 27 16L43 51H27Q24 51 22 47Z"/>
+  <path fill="url(#violet)" d="M22 47L37 16Q38 13 41 13H54Q58 13 57 16L42 48Q41 51 37 51H27Q24 51 22 47Z"/>
+</svg>
