@@ -28,7 +28,13 @@ export default function App({
 function Route({ path }: { path: string }) {
   if (path === '/studio') return <Studio />;
   if (path === '/admin') return <Admin />;
-  if (path === '/terms' || path === '/privacy' || path === '/refund')
+  if (
+    path === '/terms' ||
+    path === '/privacy' ||
+    path === '/refund' ||
+    path === '/about' ||
+    path === '/contact'
+  )
     return <Policies path={path} />;
   if (path === '/pricing') return <Pricing />;
   if (path === '/account') return <Account />;

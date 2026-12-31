@@ -6,6 +6,64 @@
 @import './styles/responsive.css';
 @import './styles/studio-flow.css';
 @import './styles/account.css';
+.traffic {
+  min-width: 0;
+  padding: 20px;
+  line-height: 2;
+}
+.traffic summary {
+  font-size: 18px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.traffic button {
+  margin-block: 12px;
+}
+.traffic p {
+  font-size: 14px;
+  color: var(--muted);
+  margin-block: 12px;
+}
+.traffic-table {
+  overflow: auto;
+}
+.traffic table {
+  width: 100%;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  border-collapse: collapse;
+}
+.traffic td,
+.traffic th {
+  padding: 8px;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--line);
+}
+.traffic tbody tr:first-child {
+  background: var(--tint);
+}
+.traffic-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 12px;
+}
+.traffic-charts .panel {
+  padding: 14px;
+}
+.traffic-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.traffic-bar meter {
+  width: 100%;
+  min-width: 0;
+}
+.traffic-bar meter::-webkit-meter-optimum-value {
+  background: var(--action);
+}
 
 /* Subscription pricing */
 .pricing-page {

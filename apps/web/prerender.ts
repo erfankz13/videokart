@@ -7,6 +7,16 @@ import { renderToString } from 'react-dom/server';
 const domain = 'https://videokart.ir';
 const pages = [
   [
+    'about',
+    'درباره ویدیوکارت | استودیوی آنلاین معرفی محصول',
+    'با ویدیوکارت و شیوهٔ ساخت ویدیوی فروشگاهی از عکس و مشخصات محصول در مرورگر آشنا شوید.',
+  ],
+  [
+    'contact',
+    'تماس با ویدیوکارت | پشتیبانی و پیگیری سفارش',
+    'برای راهنمایی ساخت کلیپ، پیگیری پرداخت و اشتراک یا پیشنهاد همکاری با پشتیبانی ویدیوکارت تماس بگیرید.',
+  ],
+  [
     'index',
     'ویدیوکارت | ساخت ویدیو از عکس محصول آنلاین',
     'با ویدیوکارت از ۱ تا ۱۰ عکس محصول، کلیپ تبلیغاتی برای فروشگاه و ریلز اینستاگرام بسازید. قیمت، مشخصات و موسیقی اضافه کنید و اولین ویدیو را رایگان بگیرید.',
@@ -81,12 +91,14 @@ try {
     urls.push(url);
     const post = posts.find((p) => 'blog/' + p.slug === file);
     const image =
-      domain +
-      '/aurora/' +
-      (post?.image ??
-        guides.find((g) => g.slug === file)?.demo ??
-        'headphones') +
-      '.webp';
+      !post && !guides.some((g) => g.slug === file)
+        ? domain + '/share.png'
+        : domain +
+          '/aurora/' +
+          (post?.image ??
+            guides.find((g) => g.slug === file)?.demo ??
+            'headphones') +
+          '.webp';
     const content = renderToString(
       createElement(file === 'blog' || post ? Blog : App, { path }),
     );
@@ -117,14 +129,32 @@ try {
  <meta property="og:url" content="${url}">
  <meta property="og:image" content="${image}">
  ${schema ? '<script type="application/ld+json">' + JSON.stringify(schema) + '</script>' : ''}
- <meta name="twitter:card" content="summary">
+ <meta name="twitter:card" content="${image.endsWith('/share.png') ? 'summary_large_image' : 'summary'}">
+ <meta name="twitter:image" content="${image}">
  ${
    path === '/'
      ? `<script type="application/ld+json">${JSON.stringify({
          '@context': 'https://schema.org',
          '@graph': [
            {
+             '@type': 'Organization',
+             '@id': domain + '/#organization',
+             name: 'ویدیوکارت',
+             alternateName: 'VideoKart',
+             url,
+             logo: domain + '/icon-192.png',
+             email: 'info@videokart.ir',
+             contactPoint: {
+               '@type': 'ContactPoint',
+               contactType: 'customer support',
+               email: 'info@videokart.ir',
+               url: domain + '/contact',
+               availableLanguage: 'fa',
+             },
+           },
+           {
              '@type': 'WebSite',
+             publisher: { '@id': domain + '/#organization' },
              name: 'ویدیوکارت',
              alternateName: 'VideoKart',
              url,
@@ -132,6 +162,7 @@ try {
            },
            {
              '@type': 'WebApplication',
+             provider: { '@id': domain + '/#organization' },
              name: 'ویدیوکارت',
              url,
              description,

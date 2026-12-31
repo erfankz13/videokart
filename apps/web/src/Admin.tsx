@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Header, Modal } from './Shell';
+import Traffic from './Traffic';
 import {
   paymentStatusLabels,
   type SandboxPayment,
@@ -178,6 +179,7 @@ export default function Admin() {
                 </div>
               ))}
             </section>
+            <Traffic token={key} />
             <p>
               آمار فروش فقط پرداخت‌های واقعی تأییدشده را محاسبه می‌کند؛
               پرداخت‌های آزمایشی در این مبالغ وارد نمی‌شوند.

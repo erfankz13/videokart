@@ -2,6 +2,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { Router } from 'express';
 import type { Pool } from 'pg';
 import { z } from 'zod';
+import { analyticsReport } from './analytics.ts';
 
 const lookup = z.object({
   search: z.string().trim().max(100).default(''),
@@ -62,6 +63,9 @@ export function adminRouter(pool: Pool, key?: string) {
       return;
     }
     next();
+  });
+  router.post('/analytics', async (_req, res) => {
+    res.json(await analyticsReport(pool));
   });
   router.post('/list', async (req, res) => {
     const parsed = lookup.safeParse(req.body);

@@ -54,6 +54,8 @@ export function site(root: string) {
   const pages = [
     '/',
     '/pricing',
+    '/about',
+    '/contact',
     '/privacy',
     '/refund',
     '/terms',

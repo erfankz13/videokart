@@ -31,6 +31,8 @@ afterAll(async () => {
   await rm(dir, { recursive: true });
 });
 const guides = [
+  'about',
+  'contact',
   'instagram-reels',
   'product-video',
   'photo-music-video',
@@ -53,6 +55,37 @@ it.each(guides)(
     expect(alias.headers.get('location')).toBe('/' + name);
   },
 );
+it('keeps analytics private and rejects unexpected event data', async () => {
+  const admin = await fetch(base + '/api/v1/admin/analytics', {
+    method: 'POST',
+  });
+  expect(admin.status).toBe(401);
+  expect(admin.headers.get('cache-control')).toBe('no-store');
+  const event = (body: object) =>
+    fetch(base + '/api/v1/events', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'sec-fetch-site': 'same-origin',
+      },
+      body: JSON.stringify(body),
+    });
+  expect(
+    (
+      await event({
+        kind: 'view',
+        page: 'home',
+        source: 'direct',
+        first: true,
+        email: 'private@example.test',
+      })
+    ).status,
+  ).toBe(400);
+  expect(
+    (await event({ kind: 'template', name: 'arbitrary user text' })).status,
+  ).toBe(400);
+  expect((await event({ kind: 'paid' })).status).toBe(400);
+});
 it('serves distinct public and private documents with browser protections', async () => {
   const page = await fetch(base + '/pricing');
   expect(await page.text()).toBe('pricing');

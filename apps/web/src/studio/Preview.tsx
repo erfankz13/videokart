@@ -3,6 +3,8 @@ import { OutputControls, type EditProps } from './DirectorControls';
 import { useMedia, usePlayback } from './useMedia';
 import {
   encode,
+  looks,
+  resolveComposition,
   checkPlayback,
   dimensions,
   cuts,
@@ -16,6 +18,7 @@ import { problems, type Product, type ProductPhoto } from './product';
 import { useExportAccount } from './useExportAccount';
 import { SandboxCheckout } from './SandboxCheckout';
 import { Modal } from '../Shell';
+import { trackTemplate } from '../analytics';
 
 export function Preview({
   product,
@@ -195,6 +198,10 @@ export function Preview({
         };
         setDownload(file);
         saveVideo(file);
+        trackTemplate(
+          (d.theme >= 3 && looks[d.theme]) ||
+            resolveComposition(product).template,
+        );
       } finally {
         urls.forEach((url) => URL.revokeObjectURL(url));
       }

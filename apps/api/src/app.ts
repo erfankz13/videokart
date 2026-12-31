@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { adminRouter } from './admin.ts';
+import { analyticsRouter } from './analytics.ts';
 import { headers, apiGuard, site } from './site.ts';
 import { API_V1_PATH } from '@videokart/contracts';
 import type { Pool } from 'pg';
@@ -53,6 +54,7 @@ export function createApp(
   });
   if (pool) {
     app.use(express.json({ limit: '8kb' }));
+    app.use(API_V1_PATH, analyticsRouter(pool));
     app.use(API_V1_PATH + '/admin', adminRouter(pool, adminKey));
     app.use(
       API_V1_PATH,
